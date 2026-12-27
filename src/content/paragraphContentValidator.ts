@@ -11,7 +11,10 @@ export interface ContentValidationReport {
   duplicateIds: string[];
   duplicateTexts: string[];
   punctuationIssues: string[];
+  forbiddenSymbolIssues: string[];
 }
+
+const FORBIDDEN_TYPING_SYMBOLS = /[()\[\]{}<>*+=\\/_^~`|@#$%&;]|[^\x20-\x7E]/;
 
 export function validateParagraphLibrary(entries: ParagraphEntry[] = PARAGRAPH_LIBRARY): ContentValidationReport {
   const seenIds = new Set<string>();
@@ -19,6 +22,7 @@ export function validateParagraphLibrary(entries: ParagraphEntry[] = PARAGRAPH_L
   const duplicateIds: string[] = [];
   const duplicateTexts: string[] = [];
   const punctuationIssues: string[] = [];
+  const forbiddenSymbolIssues: string[] = [];
   const coveredCats = new Set<string>();
 
   let totalLines = 0;
@@ -33,6 +37,7 @@ export function validateParagraphLibrary(entries: ParagraphEntry[] = PARAGRAPH_L
     seenTexts.add(norm);
 
     if (!/[.!?]$/.test(norm)) punctuationIssues.push(e.id);
+    if (FORBIDDEN_TYPING_SYMBOLS.test(norm)) forbiddenSymbolIssues.push(e.id);
     coveredCats.add(e.category);
     totalLines += e.estimatedLines;
     totalWords += e.wordCount;
@@ -48,7 +53,8 @@ export function validateParagraphLibrary(entries: ParagraphEntry[] = PARAGRAPH_L
       missingCategories.length === 0 &&
       duplicateIds.length === 0 &&
       duplicateTexts.length === 0 &&
-      punctuationIssues.length === 0,
+      punctuationIssues.length === 0 &&
+      forbiddenSymbolIssues.length === 0,
     totalEntries: entries.length,
     totalLines,
     totalWords,
@@ -57,5 +63,6 @@ export function validateParagraphLibrary(entries: ParagraphEntry[] = PARAGRAPH_L
     duplicateIds,
     duplicateTexts,
     punctuationIssues,
+    forbiddenSymbolIssues,
   };
 }

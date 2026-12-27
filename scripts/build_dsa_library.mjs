@@ -46,6 +46,8 @@ function validateLine(line) {
   if (t.includes('?')) throw new Error(`Question forbidden: "${t}"`);
   if (/^(define |what is |explain |describe )/i.test(t)) throw new Error(`Prompt forbidden: "${t}"`);
   if (/—\s*DEFINITION\s*:/i.test(t)) throw new Error(`Heading forbidden: "${t}"`);
+  if (/[()\[\]{}<>*+=\\/_^~`|@#$%&;]/.test(t)) throw new Error(`Forbidden bracket or symbol in: "${t}"`);
+  if (/[^\x20-\x7E]/.test(t)) throw new Error(`Non-ASCII character forbidden in: "${t}"`);
   if (!/[.]$/.test(t)) throw new Error(`Must end with period: "${t}"`);
   return t;
 }
