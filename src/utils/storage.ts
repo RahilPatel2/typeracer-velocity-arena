@@ -42,9 +42,16 @@ export function loadSettings(): PlayerSettings {
     }
     const parsed = JSON.parse(raw) as Partial<PlayerSettings>;
     const defaults = getDefaultSettings();
+    const safeCar =
+      parsed.car &&
+      typeof parsed.car.modelId === 'string' &&
+      typeof parsed.car.bodyColor === 'string' &&
+      typeof parsed.car.accentColor === 'string'
+        ? parsed.car
+        : defaults.car;
     return {
-      playerName: parsed.playerName?.trim() || defaults.playerName,
-      car: parsed.car?.modelId ? parsed.car : defaults.car,
+      playerName: parsed.playerName?.trim().slice(0, 18) || defaults.playerName,
+      car: safeCar,
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
       typingSoundEnabled:
         typeof parsed.typingSoundEnabled === 'boolean' ? parsed.typingSoundEnabled : true,
@@ -74,8 +81,13 @@ export function loadHistory(): GameRecord[] {
 }
 
 export function saveGameRecord(record: GameRecord): GameRecord[] {
+  const sanitized: GameRecord = {
+    ...record,
+    wpm: Number.isFinite(record.wpm) ? Math.max(0, record.wpm) : 0,
+    accuracy: Number.isFinite(record.accuracy) ? Math.max(0, Math.min(100, record.accuracy)) : 0,
+  };
   const existing = loadHistory();
-  const updated = [record, ...existing].slice(0, 150);
+  const updated = [sanitized, ...existing].slice(0, 150);
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
   } catch {
