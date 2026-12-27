@@ -20,6 +20,24 @@ const strictLibraries = {
 const serverUsedLineHashes = new Set();
 const serverUsedParagraphIds = new Set();
 const serverUsedParagraphHashes = new Set();
+const MAX_SERVER_HISTORY_ENTRIES = 2000;
+const ROOM_IDLE_TTL_MS = 30 * 60 * 1000;
+const ROOM_CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
+
+function normalizeRoomCode(code) {
+  return typeof code === 'string' ? code.trim().toUpperCase().slice(0, 12) : '';
+}
+
+function recordServerParagraphUsage(chosen) {
+  if (serverUsedParagraphIds.size >= MAX_SERVER_HISTORY_ENTRIES) {
+    serverUsedParagraphIds.clear();
+    serverUsedParagraphHashes.clear();
+    serverUsedLineHashes.clear();
+  }
+  serverUsedParagraphIds.add(chosen.id);
+  serverUsedParagraphHashes.add(chosen.contentHash);
+  chosen.lineHashes.forEach((h) => serverUsedLineHashes.add(h));
+}
 
 const uniqueWords = Array.from(new Set(textPool.words));
 const ALL_LENGTH_WORDS = [
@@ -66,9 +84,7 @@ function generateParagraphByLines(lines = 4, difficulty = 'all', contentType = '
         );
   if (unseen.length > 0) {
     const chosen = pickRandom(unseen);
-    serverUsedParagraphIds.add(chosen.id);
-    serverUsedParagraphHashes.add(chosen.contentHash);
-    chosen.lineHashes.forEach((h) => serverUsedLineHashes.add(h));
+    recordServerParagraphUsage(chosen);
     return chosen.text;
   }
   // Fallback strictly within DSA pool (never old general prose)
@@ -271,6 +287,22 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', rooms: rooms.size, uptimeSec: Math.round(process.uptime()) });
 });
 
+app.get('/api/rooms/:code/exists', (req, res) => {
+  const code = normalizeRoomCode(req.params.code);
+  const room = rooms.get(code);
+  if (!room) {
+    res.json({ exists: false });
+    return;
+  }
+  res.json({
+    exists: true,
+    status: room.status,
+    players: room.players.length,
+    maxPlayers: room.settings.maxPlayers,
+    joinable: room.status === 'lobby' && room.players.length < room.settings.maxPlayers,
+  });
+});
+
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
@@ -345,10 +377,36 @@ function clearTimers(room) {
     clearInterval(room.countdownTimer);
     room.countdownTimer = null;
   }
+  if (room.countdownStartTimer) {
+    clearTimeout(room.countdownStartTimer);
+    room.countdownStartTimer = null;
+  }
   if (room.raceTimeoutTimer) {
     clearTimeout(room.raceTimeoutTimer);
     room.raceTimeoutTimer = null;
   }
+}
+
+function touchRoom(room) {
+  room.lastActivityAt = Date.now();
+}
+
+const idleCleanupInterval = setInterval(() => {
+  const now = Date.now();
+  for (const [code, room] of rooms.entries()) {
+    if (now - (room.lastActivityAt || 0) > ROOM_IDLE_TTL_MS) {
+      clearTimers(room);
+      for (const player of room.players) {
+        if (socketToRoom.get(player.id) === code) {
+          socketToRoom.delete(player.id);
+        }
+      }
+      rooms.delete(code);
+    }
+  }
+}, ROOM_CLEANUP_INTERVAL_MS);
+if (typeof idleCleanupInterval.unref === 'function') {
+  idleCleanupInterval.unref();
 }
 
 function checkAllFinished(room) {
@@ -414,7 +472,9 @@ io.on('connection', (socket) => {
       targetWords,
       countdownValue: 3,
       startTimeMs: null,
+      lastActivityAt: Date.now(),
       countdownTimer: null,
+      countdownStartTimer: null,
       raceTimeoutTimer: null,
       players: [
         {
@@ -445,8 +505,8 @@ io.on('connection', (socket) => {
     broadcastRoom(code);
   });
 
-  socket.on('room:join', ({ code, player }) => {
-    const cleanCode = String(code || '').trim().toUpperCase();
+  socket.on('room:join', ({ code, player } = {}) => {
+    const cleanCode = normalizeRoomCode(code);
     const room = rooms.get(cleanCode);
     if (!room) {
       socket.emit('room:error', { message: `Room "${cleanCode}" was not found.` });
@@ -485,43 +545,52 @@ io.on('connection', (socket) => {
 
     socketToRoom.set(socket.id, cleanCode);
     socket.join(cleanCode);
+    touchRoom(room);
     broadcastRoom(cleanCode);
   });
 
   socket.on('room:leave', () => leaveCurrentRoom(socket));
 
-  socket.on('room:update-player', ({ code, name, car }) => {
-    const room = rooms.get(code);
+  socket.on('room:update-player', ({ code, name, car } = {}) => {
+    const cleanCode = normalizeRoomCode(code);
+    const room = rooms.get(cleanCode);
     if (!room || room.status !== 'lobby') return;
     const target = room.players.find((p) => p.id === socket.id);
     if (!target) return;
     if (name) target.name = String(name).trim().slice(0, 18) || target.name;
     if (car) target.car = sanitizeCar(car);
-    broadcastRoom(code);
+    touchRoom(room);
+    broadcastRoom(cleanCode);
   });
 
-  socket.on('room:toggle-ready', ({ code }) => {
-    const room = rooms.get(code);
+  socket.on('room:toggle-ready', ({ code } = {}) => {
+    const cleanCode = normalizeRoomCode(code);
+    const room = rooms.get(cleanCode);
     if (!room || room.status !== 'lobby') return;
     const target = room.players.find((p) => p.id === socket.id);
     if (!target) return;
     target.ready = !target.ready;
-    broadcastRoom(code);
+    touchRoom(room);
+    broadcastRoom(cleanCode);
   });
 
-  socket.on('room:update-settings', ({ code, settings }) => {
-    const room = rooms.get(code);
+  socket.on('room:update-settings', ({ code, settings } = {}) => {
+    const cleanCode = normalizeRoomCode(code);
+    const room = rooms.get(cleanCode);
     if (!room || room.hostId !== socket.id || room.status !== 'lobby') return;
     room.settings = sanitizeRoomSettings(settings, Math.max(2, room.players.length));
     room.targetWords = getTargetWords(room.settings.durationSec);
-    broadcastRoom(code);
+    touchRoom(room);
+    broadcastRoom(cleanCode);
   });
 
-  socket.on('room:start', ({ code }) => {
-    const room = rooms.get(code);
+  socket.on('room:start', ({ code } = {}) => {
+    const cleanCode = normalizeRoomCode(code);
+    const room = rooms.get(cleanCode);
     if (!room || room.hostId !== socket.id || room.status !== 'lobby') return;
 
     clearTimers(room);
+    touchRoom(room);
     room.targetWords = getTargetWords(room.settings.durationSec);
     room.text = generateRaceText(
       room.settings.textMode,
@@ -557,45 +626,50 @@ io.on('connection', (socket) => {
       p.finishTimeMs = null;
     });
 
-    broadcastRoom(code);
+    broadcastRoom(cleanCode);
 
     room.countdownTimer = setInterval(() => {
-      if (!rooms.has(code)) {
+      if (!rooms.has(cleanCode)) {
         clearTimers(room);
         return;
       }
       room.countdownValue -= 1;
       if (room.countdownValue <= 0) {
         room.countdownValue = 0;
-        broadcastRoom(code);
+        broadcastRoom(cleanCode);
         clearInterval(room.countdownTimer);
         room.countdownTimer = null;
-        setTimeout(() => {
-          if (!rooms.has(code) || room.status !== 'countdown') return;
+        room.countdownStartTimer = setTimeout(() => {
+          room.countdownStartTimer = null;
+          if (!rooms.has(cleanCode) || room.status !== 'countdown') return;
           room.status = 'racing';
           room.startTimeMs = Date.now();
-          broadcastRoom(code);
+          touchRoom(room);
+          broadcastRoom(cleanCode);
 
           // Server-authoritative race timeout
           room.raceTimeoutTimer = setTimeout(() => {
-            if (!rooms.has(code) || room.status !== 'racing') return;
+            if (!rooms.has(cleanCode) || room.status !== 'racing') return;
             room.status = 'finished';
-            broadcastRoom(code);
+            touchRoom(room);
+            broadcastRoom(cleanCode);
           }, room.settings.durationSec * 1000 + 800);
         }, 420);
       } else {
-        broadcastRoom(code);
+        broadcastRoom(cleanCode);
       }
     }, 780);
   });
 
   socket.on(
     'race:progress',
-    ({ code, progress, wpm, rawWpm, accuracy, errors, completedWords, correctWords, correctLetters, missedLetters, lpm, finished, finishTimeMs }) => {
-      const room = rooms.get(code);
+    ({ code, progress, wpm, rawWpm, accuracy, errors, completedWords, correctWords, correctLetters, missedLetters, lpm, finished, finishTimeMs } = {}) => {
+      const cleanCode = normalizeRoomCode(code);
+      const room = rooms.get(cleanCode);
       if (!room || room.status !== 'racing') return;
       const target = room.players.find((p) => p.id === socket.id);
       if (!target || target.finished) return;
+      touchRoom(room);
 
       target.progress = Math.max(0, Math.min(100, Number(progress) || 0));
       target.wpm = Math.max(0, Math.min(320, Math.round(Number(wpm) || 0)));
@@ -621,25 +695,29 @@ io.on('connection', (socket) => {
       }
 
       checkAllFinished(room);
-      broadcastRoom(code);
+      broadcastRoom(cleanCode);
     }
   );
 
-  socket.on('race:timeout', ({ code }) => {
-    const room = rooms.get(code);
+  socket.on('race:timeout', ({ code } = {}) => {
+    const cleanCode = normalizeRoomCode(code);
+    const room = rooms.get(cleanCode);
     if (!room || room.status !== 'racing') return;
     clearTimers(room);
     room.status = 'finished';
-    broadcastRoom(code);
+    touchRoom(room);
+    broadcastRoom(cleanCode);
   });
 
-  socket.on('room:reset', ({ code }) => {
-    const room = rooms.get(code);
+  socket.on('room:reset', ({ code } = {}) => {
+    const cleanCode = normalizeRoomCode(code);
+    const room = rooms.get(cleanCode);
     if (!room || room.hostId !== socket.id) return;
     clearTimers(room);
     room.status = 'lobby';
     room.countdownValue = 3;
     room.startTimeMs = null;
+    touchRoom(room);
     room.players.forEach((p) => {
       p.progress = 0;
       p.wpm = 0;
@@ -654,7 +732,7 @@ io.on('connection', (socket) => {
       p.finished = false;
       p.finishTimeMs = null;
     });
-    broadcastRoom(code);
+    broadcastRoom(cleanCode);
   });
 
   socket.on('disconnect', () => {
