@@ -1,0 +1,7 @@
+dist
+node_modules
+package-lock.json
+src/data/libraries
+src/data/dsaParagraphPool.json
+src/data/textPool.json
+src/data/wordLengths.json
