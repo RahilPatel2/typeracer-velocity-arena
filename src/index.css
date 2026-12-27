@@ -1,0 +1,165 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-obsidian: #08090c;
+  --color-graphite-900: #0e1015;
+  --color-graphite-800: #13161d;
+  --color-graphite-700: #1a1e28;
+  --color-graphite-600: #252b38;
+  --color-cyan-signal: #00e5ff;
+  --color-lime-signal: #22c55e;
+  --color-amber-signal: #f59e0b;
+  --color-red-signal: #ef4444;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #08090c;
+    color: #f3f4f6;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-telemetry {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.carbon-bg {
+  background-color: #08090c;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0, 229, 255, 0.08), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 85% 95%, rgba(34, 197, 94, 0.04), transparent 55%),
+    linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+}
+
+.panel {
+  background: linear-gradient(180deg, rgba(22, 26, 35, 0.92) 0%, rgba(14, 16, 22, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.panel-hover {
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.panel-hover:hover {
+  border-color: rgba(0, 229, 255, 0.35);
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(0, 229, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.asphalt-lane {
+  background: linear-gradient(
+    180deg,
+    rgba(22, 25, 33, 0.95) 0%,
+    rgba(16, 18, 24, 0.98) 50%,
+    rgba(20, 23, 30, 0.95) 100%
+  );
+  position: relative;
+}
+
+.asphalt-lane::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+  background-size: 6px 6px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.finish-checkers {
+  background-image:
+    linear-gradient(45deg, #f3f4f6 25%, transparent 25%),
+    linear-gradient(-45deg, #f3f4f6 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #f3f4f6 75%),
+    linear-gradient(-45deg, transparent 75%, #f3f4f6 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+  background-color: #111319;
+}
+
+@keyframes caretBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.18; }
+}
+
+.caret-blink {
+  animation: caretBlink 1s infinite;
+}
+
+@keyframes roadScroll {
+  from { background-position-x: 0; }
+  to { background-position-x: -160px; }
+}
+
+.road-dash-anim {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.16) 0px,
+    rgba(255, 255, 255, 0.16) 18px,
+    transparent 18px,
+    transparent 40px
+  );
+  animation: roadScroll 1.8s linear infinite;
+}
+
+@keyframes exhaustPulse {
+  0%, 100% { transform: scaleX(0.9); opacity: 0.72; }
+  50% { transform: scaleX(1.25); opacity: 1; }
+}
+
+.exhaust-flame {
+  transform-origin: right center;
+  animation: exhaustPulse 0.14s ease-in-out infinite;
+}
+
+@keyframes speedStreak {
+  from { transform: translateX(0); opacity: 0.85; }
+  to { transform: translateX(-36px); opacity: 0; }
+}
+
+.speed-streak {
+  animation: speedStreak 0.35s linear infinite;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0d12;
+}
+::-webkit-scrollbar-thumb {
+  background: #232836;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #333b4f;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
