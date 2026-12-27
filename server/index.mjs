@@ -1,0 +1,675 @@
+import express from 'express';
+import http from 'http';
+import { Server } from 'socket.io';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname, '..');
+
+const textPool = JSON.parse(fs.readFileSync(path.join(rootDir, 'src', 'data', 'textPool.json'), 'utf-8'));
+const paragraphPool = JSON.parse(fs.readFileSync(path.join(rootDir, 'src', 'data', 'dsaParagraphPool.json'), 'utf-8'));
+const wordLengths = JSON.parse(fs.readFileSync(path.join(rootDir, 'src', 'data', 'wordLengths.json'), 'utf-8'));
+const strictLibraries = {
+  easy: JSON.parse(fs.readFileSync(path.join(rootDir, 'src', 'data', 'libraries', 'easyDsaLibrary.json'), 'utf-8')),
+  medium: JSON.parse(fs.readFileSync(path.join(rootDir, 'src', 'data', 'libraries', 'mediumDsaLibrary.json'), 'utf-8')),
+  hard: JSON.parse(fs.readFileSync(path.join(rootDir, 'src', 'data', 'libraries', 'hardDsaLibrary.json'), 'utf-8')),
+};
+const serverUsedLineHashes = new Set();
+const serverUsedParagraphIds = new Set();
+const serverUsedParagraphHashes = new Set();
+
+const uniqueWords = Array.from(new Set(textPool.words));
+const ALL_LENGTH_WORDS = [
+  ...wordLengths['3'],
+  ...wordLengths['4'],
+  ...wordLengths['5'],
+  ...wordLengths['6'],
+  ...wordLengths['7'],
+];
+
+function pickRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function splitSentences(text) {
+  const parts = String(text).match(/[^.!?]+[.!?]+(?:\s+|$)/g);
+  return parts ? parts.map((s) => s.trim()).filter(Boolean) : [String(text).trim()];
+}
+
+function generateParagraphByLines(lines = 4, difficulty = 'all', contentType = 'mixed') {
+  const clamped = Math.max(1, Math.min(10, Math.round(Number(lines) || 4)));
+
+  // Use the 3 separate non-repeating DSA Definition Libraries!
+  const targetDiff =
+    difficulty === 'easy' || difficulty === 'medium' || difficulty === 'hard'
+      ? difficulty
+      : pickRandom(['easy', 'medium', 'hard']);
+  const lib = strictLibraries[targetDiff];
+  const completelyFresh = lib.paragraphs.filter(
+    (p) =>
+      p.lineCount === clamped &&
+      !serverUsedParagraphIds.has(p.id) &&
+      !serverUsedParagraphHashes.has(p.contentHash) &&
+      p.lineHashes.every((h) => !serverUsedLineHashes.has(h))
+  );
+  const unseen =
+    completelyFresh.length > 0
+      ? completelyFresh
+      : lib.paragraphs.filter(
+          (p) =>
+            p.lineCount === clamped &&
+            !serverUsedParagraphIds.has(p.id) &&
+            !serverUsedParagraphHashes.has(p.contentHash)
+        );
+  if (unseen.length > 0) {
+    const chosen = pickRandom(unseen);
+    serverUsedParagraphIds.add(chosen.id);
+    serverUsedParagraphHashes.add(chosen.contentHash);
+    chosen.lineHashes.forEach((h) => serverUsedLineHashes.add(h));
+    return chosen.text;
+  }
+  // Fallback strictly within DSA pool (never old general prose)
+  const sameLen = lib.paragraphs.filter((p) => p.lineCount === clamped);
+  if (sameLen.length > 0) return pickRandom(sameLen).text;
+
+  const targetChars = clamped * 68;
+  let pool = paragraphPool;
+  if (contentType === 'paragraph') pool = pool.filter((e) => e.kind === 'paragraph');
+  else if (contentType === 'quote') pool = pool.filter((e) => e.kind === 'quote');
+  if (difficulty && difficulty !== 'all') {
+    const byDiff = pool.filter((e) => e.difficulty === difficulty);
+    if (byDiff.length > 0) pool = byDiff;
+  }
+  if (pool.length === 0) pool = paragraphPool;
+
+  const used = new Set();
+  const primary = pickRandom(pool);
+  used.add(primary.id);
+
+  if (primary.text.length > targetChars + 55) {
+    const sents = splitSentences(primary.text);
+    const chosen = [];
+    let len = 0;
+    for (const s of sents) {
+      if (chosen.length === 0 || len + s.length <= targetChars + 28) {
+        chosen.push(s);
+        len += s.length + 1;
+      } else break;
+    }
+    return chosen.join(' ');
+  }
+
+  const parts = [primary.text];
+  let total = primary.text.length;
+  let safety = 0;
+  while (total < targetChars - 36 && safety < 6) {
+    safety++;
+    const sameCat = pool.filter((e) => e.category === primary.category && !used.has(e.id));
+    const candidates = sameCat.length > 0 ? sameCat : pool.filter((e) => !used.has(e.id));
+    if (candidates.length === 0) break;
+    const next = pickRandom(candidates);
+    used.add(next.id);
+    if (next.text.length > targetChars - total + 60) {
+      const sents = splitSentences(next.text);
+      let added = false;
+      for (const s of sents) {
+        if (!added || total + s.length <= targetChars + 32) {
+          parts.push(s);
+          total += s.length + 1;
+          added = true;
+        } else break;
+      }
+      break;
+    } else {
+      parts.push(next.text);
+      total += next.text.length + 1;
+    }
+  }
+  return parts.join(' ');
+}
+
+function generateRaceText(mode = 'paragraph', length = 'medium', paragraphLines = 4, paragraphDifficulty = 'all') {
+  if (mode === 'words') {
+    const counts = { short: 24, medium: 40, long: 62 };
+    const count = counts[length] || 40;
+    const out = [];
+    let prev = '';
+    for (let i = 0; i < count; i++) {
+      let next = pickRandom(uniqueWords);
+      let safety = 0;
+      while (next === prev && safety < 5) {
+        next = pickRandom(uniqueWords);
+        safety++;
+      }
+      out.push(next);
+      prev = next;
+    }
+    return out.join(' ');
+  }
+  const fallbackLines = paragraphLines || (length === 'short' ? 3 : length === 'long' ? 8 : 5);
+  const text = generateParagraphByLines(fallbackLines, paragraphDifficulty);
+  if (!text) {
+    throw new Error('DSA paragraph content is unavailable. Please verify src/data/libraries JSON files.');
+  }
+  return text;
+}
+
+function generateWordSequence(wordLength = 4, count = 300) {
+  const pool = wordLength === 'all' ? ALL_LENGTH_WORDS : (wordLengths[String(wordLength)] || ALL_LENGTH_WORDS);
+  const seq = [];
+  let prev = '';
+  for (let i = 0; i < count; i++) {
+    let next = pickRandom(pool);
+    let safety = 0;
+    while (next === prev && safety < 6) {
+      next = pickRandom(pool);
+      safety++;
+    }
+    seq.push(next);
+    prev = next;
+  }
+  return seq;
+}
+
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+}
+
+const FULL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const CONFUSING_LETTERS = new Set(['I', 'L', 'O']);
+
+function generateLetterSequence(caseMode = 'upper', excludeConfusing = false, customAlphabet = [], count = 650) {
+  const base =
+    Array.isArray(customAlphabet) && customAlphabet.length > 0
+      ? Array.from(new Set(customAlphabet.map((c) => String(c).toUpperCase()).filter((c) => /^[A-Z]$/.test(c))))
+      : FULL_ALPHABET;
+  let filtered = excludeConfusing ? base.filter((c) => !CONFUSING_LETTERS.has(c)) : base;
+  if (filtered.length === 0) filtered = FULL_ALPHABET;
+  let pool = filtered;
+  if (caseMode === 'lower') pool = filtered.map((c) => c.toLowerCase());
+  else if (caseMode === 'mixed') pool = [...filtered, ...filtered.map((c) => c.toLowerCase())];
+
+  const seq = [];
+  let prev = '';
+  for (let i = 0; i < count; i++) {
+    let next = pickRandom(pool);
+    let safety = 0;
+    while (pool.length > 1 && next === prev && safety < 6) {
+      next = pickRandom(pool);
+      safety++;
+    }
+    seq.push(next);
+    prev = next;
+  }
+  return seq;
+}
+
+function sanitizeRoomSettings(raw = {}, minPlayers = 2) {
+  const gameMode =
+    raw.gameMode === 'single-word'
+      ? 'single-word'
+      : raw.gameMode === 'letter-reflex'
+      ? 'letter-reflex'
+      : raw.gameMode === 'custom'
+      ? 'custom'
+      : 'paragraph';
+  const customChallengeType = ['mixed', 'paragraph', 'single-word', 'letter-reflex'].includes(
+    raw.customChallengeType
+  )
+    ? raw.customChallengeType
+    : 'mixed';
+  const validLen = [3, 4, 5, 6, 7, 'all'].includes(raw.wordLength) ? raw.wordLength : 4;
+  const paragraphLines = Math.max(1, Math.min(10, Math.round(Number(raw.paragraphLines) || 4)));
+  const paragraphDifficulty = ['all', 'easy', 'medium', 'hard'].includes(raw.paragraphDifficulty)
+    ? raw.paragraphDifficulty
+    : 'all';
+  const validLetterDur = [0.5, 1, 2, 3, 4, 5].includes(Number(raw.letterDurationSec))
+    ? Number(raw.letterDurationSec)
+    : 2;
+  const letterCaseMode = ['upper', 'lower', 'mixed'].includes(raw.letterCaseMode)
+    ? raw.letterCaseMode
+    : 'upper';
+  const customAlphabet = Array.isArray(raw.customAlphabet)
+    ? raw.customAlphabet.map((c) => String(c).toUpperCase()).filter((c) => /^[A-Z]$/.test(c)).slice(0, 26)
+    : [];
+  return {
+    gameMode,
+    maxPlayers: Math.max(minPlayers, Math.min(8, Number(raw.maxPlayers) || 4)),
+    textMode: raw.textMode === 'words' ? 'words' : 'paragraph',
+    textLength: ['short', 'medium', 'long'].includes(raw.textLength) ? raw.textLength : 'medium',
+    paragraphLines,
+    paragraphDifficulty,
+    wordLength: validLen,
+    durationSec: Math.max(30, Math.min(300, Number(raw.durationSec) || 60)),
+    letterDurationSec: validLetterDur,
+    letterCaseMode,
+    excludeConfusing: Boolean(raw.excludeConfusing),
+    customAlphabet,
+    customChallengeType,
+  };
+}
+
+function getTargetWords(durationSec) {
+  return Math.max(12, Math.round(durationSec * 0.72));
+}
+
+const PORT = Number(process.env.PORT || 3001);
+const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || '*';
+
+const app = express();
+app.use(express.json());
+
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok', rooms: rooms.size, uptimeSec: Math.round(process.uptime()) });
+});
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: CLIENT_ORIGIN === '*' ? true : CLIENT_ORIGIN.split(','),
+    methods: ['GET', 'POST'],
+  },
+});
+
+const rooms = new Map();
+const socketToRoom = new Map();
+
+function sanitizeCar(car) {
+  return {
+    modelId: typeof car?.modelId === 'string' ? car.modelId : 'valkyrie',
+    bodyColor: typeof car?.bodyColor === 'string' ? car.bodyColor : '#00e5ff',
+    accentColor: typeof car?.accentColor === 'string' ? car.accentColor : '#ffffff',
+  };
+}
+
+function computeAuthoritativeRanks(players) {
+  const ranked = [...players].sort((a, b) => {
+    if (a.finished && !b.finished) return -1;
+    if (!a.finished && b.finished) return 1;
+    if (a.finished && b.finished) {
+      const ta = a.finishTimeMs ?? Number.POSITIVE_INFINITY;
+      const tb = b.finishTimeMs ?? Number.POSITIVE_INFINITY;
+      if (Math.abs(ta - tb) > 0.5) return ta - tb;
+      return String(a.id).localeCompare(String(b.id));
+    }
+    const pa = Math.round(Math.max(0, Math.min(100, a.progress)) * 100);
+    const pb = Math.round(Math.max(0, Math.min(100, b.progress)) * 100);
+    if (pa !== pb) return pb - pa;
+    const da = a.correctLetters || a.completedWords || 0;
+    const db = b.correctLetters || b.completedWords || 0;
+    if (da !== db) return db - da;
+    return String(a.id).localeCompare(String(b.id));
+  });
+  const map = new Map();
+  ranked.forEach((p, idx) => map.set(p.id, idx + 1));
+  return map;
+}
+
+function serializeRoom(room) {
+  const rankMap = computeAuthoritativeRanks(room.players);
+  return {
+    code: room.code,
+    hostId: room.hostId,
+    status: room.status,
+    settings: room.settings,
+    text: room.text,
+    wordSequence: room.wordSequence,
+    letterSequence: room.letterSequence || [],
+    targetWords: room.targetWords,
+    countdownValue: room.countdownValue,
+    startTimeMs: room.startTimeMs,
+    players: room.players.map((p) => ({
+      ...p,
+      position: rankMap.get(p.id) || 1,
+      isHost: p.id === room.hostId,
+    })),
+  };
+}
+
+function broadcastRoom(code) {
+  const room = rooms.get(code);
+  if (!room) return;
+  io.to(code).emit('room:update', serializeRoom(room));
+}
+
+function clearTimers(room) {
+  if (room.countdownTimer) {
+    clearInterval(room.countdownTimer);
+    room.countdownTimer = null;
+  }
+  if (room.raceTimeoutTimer) {
+    clearTimeout(room.raceTimeoutTimer);
+    room.raceTimeoutTimer = null;
+  }
+}
+
+function checkAllFinished(room) {
+  if (room.status !== 'racing') return;
+  if (room.players.length > 0 && room.players.every((p) => p.finished)) {
+    clearTimers(room);
+    room.status = 'finished';
+    broadcastRoom(room.code);
+  }
+}
+
+function leaveCurrentRoom(socket) {
+  const code = socketToRoom.get(socket.id);
+  if (!code) return;
+  socketToRoom.delete(socket.id);
+  socket.leave(code);
+
+  const room = rooms.get(code);
+  if (!room) return;
+
+  room.players = room.players.filter((p) => p.id !== socket.id);
+  if (room.players.length === 0) {
+    clearTimers(room);
+    rooms.delete(code);
+    return;
+  }
+
+  if (room.hostId === socket.id) {
+    room.hostId = room.players[0].id;
+  }
+  checkAllFinished(room);
+  broadcastRoom(code);
+}
+
+io.on('connection', (socket) => {
+  socket.on('room:create', ({ player, settings }) => {
+    leaveCurrentRoom(socket);
+
+    let code = generateRoomCode();
+    while (rooms.has(code)) code = generateRoomCode();
+
+    const safeSettings = sanitizeRoomSettings(settings, 2);
+    const targetWords = getTargetWords(safeSettings.durationSec);
+
+    const room = {
+      code,
+      hostId: socket.id,
+      status: 'lobby',
+      settings: safeSettings,
+      text: generateRaceText(
+        safeSettings.textMode,
+        safeSettings.textLength,
+        safeSettings.paragraphLines,
+        safeSettings.paragraphDifficulty
+      ),
+      wordSequence: generateWordSequence(safeSettings.wordLength, Math.max(300, targetWords + 80)),
+      letterSequence: generateLetterSequence(
+        safeSettings.letterCaseMode,
+        safeSettings.excludeConfusing,
+        safeSettings.customAlphabet,
+        650
+      ),
+      targetWords,
+      countdownValue: 3,
+      startTimeMs: null,
+      countdownTimer: null,
+      raceTimeoutTimer: null,
+      players: [
+        {
+          id: socket.id,
+          name: String(player?.name || 'Driver').trim().slice(0, 18) || 'Driver',
+          car: sanitizeCar(player?.car),
+          progress: 0,
+          wpm: 0,
+          rawWpm: 0,
+          accuracy: 100,
+          errors: 0,
+          completedWords: 0,
+          correctWords: 0,
+          correctLetters: 0,
+          missedLetters: 0,
+          lpm: 0,
+          finished: false,
+          finishTimeMs: null,
+          ready: true,
+          connected: true,
+        },
+      ],
+    };
+
+    rooms.set(code, room);
+    socketToRoom.set(socket.id, code);
+    socket.join(code);
+    broadcastRoom(code);
+  });
+
+  socket.on('room:join', ({ code, player }) => {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    const room = rooms.get(cleanCode);
+    if (!room) {
+      socket.emit('room:error', { message: `Room "${cleanCode}" was not found.` });
+      return;
+    }
+    if (room.status !== 'lobby') {
+      socket.emit('room:error', { message: 'This race is already in progress.' });
+      return;
+    }
+    if (room.players.length >= room.settings.maxPlayers) {
+      socket.emit('room:error', { message: 'This room is full.' });
+      return;
+    }
+
+    leaveCurrentRoom(socket);
+
+    room.players.push({
+      id: socket.id,
+      name: String(player?.name || 'Driver').trim().slice(0, 18) || 'Driver',
+      car: sanitizeCar(player?.car),
+      progress: 0,
+      wpm: 0,
+      rawWpm: 0,
+      accuracy: 100,
+      errors: 0,
+      completedWords: 0,
+      correctWords: 0,
+      correctLetters: 0,
+      missedLetters: 0,
+      lpm: 0,
+      finished: false,
+      finishTimeMs: null,
+      ready: false,
+      connected: true,
+    });
+
+    socketToRoom.set(socket.id, cleanCode);
+    socket.join(cleanCode);
+    broadcastRoom(cleanCode);
+  });
+
+  socket.on('room:leave', () => leaveCurrentRoom(socket));
+
+  socket.on('room:update-player', ({ code, name, car }) => {
+    const room = rooms.get(code);
+    if (!room || room.status !== 'lobby') return;
+    const target = room.players.find((p) => p.id === socket.id);
+    if (!target) return;
+    if (name) target.name = String(name).trim().slice(0, 18) || target.name;
+    if (car) target.car = sanitizeCar(car);
+    broadcastRoom(code);
+  });
+
+  socket.on('room:toggle-ready', ({ code }) => {
+    const room = rooms.get(code);
+    if (!room || room.status !== 'lobby') return;
+    const target = room.players.find((p) => p.id === socket.id);
+    if (!target) return;
+    target.ready = !target.ready;
+    broadcastRoom(code);
+  });
+
+  socket.on('room:update-settings', ({ code, settings }) => {
+    const room = rooms.get(code);
+    if (!room || room.hostId !== socket.id || room.status !== 'lobby') return;
+    room.settings = sanitizeRoomSettings(settings, Math.max(2, room.players.length));
+    room.targetWords = getTargetWords(room.settings.durationSec);
+    broadcastRoom(code);
+  });
+
+  socket.on('room:start', ({ code }) => {
+    const room = rooms.get(code);
+    if (!room || room.hostId !== socket.id || room.status !== 'lobby') return;
+
+    clearTimers(room);
+    room.targetWords = getTargetWords(room.settings.durationSec);
+    room.text = generateRaceText(
+      room.settings.textMode,
+      room.settings.textLength,
+      room.settings.paragraphLines,
+      room.settings.paragraphDifficulty
+    );
+    room.wordSequence = generateWordSequence(
+      room.settings.wordLength,
+      Math.max(300, room.targetWords + 80)
+    );
+    room.letterSequence = generateLetterSequence(
+      room.settings.letterCaseMode,
+      room.settings.excludeConfusing,
+      room.settings.customAlphabet,
+      Math.max(650, Math.ceil((room.settings.durationSec / Math.max(0.25, Math.min(room.settings.letterDurationSec, 0.5))) + 120))
+    );
+    room.status = 'countdown';
+    room.countdownValue = 3;
+    room.startTimeMs = null;
+    room.players.forEach((p) => {
+      p.progress = 0;
+      p.wpm = 0;
+      p.rawWpm = 0;
+      p.accuracy = 100;
+      p.errors = 0;
+      p.completedWords = 0;
+      p.correctWords = 0;
+      p.correctLetters = 0;
+      p.missedLetters = 0;
+      p.lpm = 0;
+      p.finished = false;
+      p.finishTimeMs = null;
+    });
+
+    broadcastRoom(code);
+
+    room.countdownTimer = setInterval(() => {
+      if (!rooms.has(code)) {
+        clearTimers(room);
+        return;
+      }
+      room.countdownValue -= 1;
+      if (room.countdownValue <= 0) {
+        room.countdownValue = 0;
+        broadcastRoom(code);
+        clearInterval(room.countdownTimer);
+        room.countdownTimer = null;
+        setTimeout(() => {
+          if (!rooms.has(code) || room.status !== 'countdown') return;
+          room.status = 'racing';
+          room.startTimeMs = Date.now();
+          broadcastRoom(code);
+
+          // Server-authoritative race timeout
+          room.raceTimeoutTimer = setTimeout(() => {
+            if (!rooms.has(code) || room.status !== 'racing') return;
+            room.status = 'finished';
+            broadcastRoom(code);
+          }, room.settings.durationSec * 1000 + 800);
+        }, 420);
+      } else {
+        broadcastRoom(code);
+      }
+    }, 780);
+  });
+
+  socket.on(
+    'race:progress',
+    ({ code, progress, wpm, rawWpm, accuracy, errors, completedWords, correctWords, correctLetters, missedLetters, lpm, finished, finishTimeMs }) => {
+      const room = rooms.get(code);
+      if (!room || room.status !== 'racing') return;
+      const target = room.players.find((p) => p.id === socket.id);
+      if (!target || target.finished) return;
+
+      target.progress = Math.max(0, Math.min(100, Number(progress) || 0));
+      target.wpm = Math.max(0, Math.min(320, Math.round(Number(wpm) || 0)));
+      target.rawWpm = Math.max(0, Math.min(360, Math.round(Number(rawWpm) || 0)));
+      target.accuracy = Math.max(0, Math.min(100, Number(Number(accuracy ?? 100).toFixed(1))));
+      target.errors = Math.max(0, Math.round(Number(errors) || 0));
+      if (completedWords !== undefined) target.completedWords = Math.max(0, Math.round(Number(completedWords) || 0));
+      if (correctWords !== undefined) target.correctWords = Math.max(0, Math.round(Number(correctWords) || 0));
+      if (correctLetters !== undefined) target.correctLetters = Math.max(0, Math.round(Number(correctLetters) || 0));
+      if (missedLetters !== undefined) target.missedLetters = Math.max(0, Math.round(Number(missedLetters) || 0));
+      if (lpm !== undefined) target.lpm = Math.max(0, Math.round(Number(lpm) || 0));
+
+      if (finished && !target.finished) {
+        const allowFinish =
+          room.settings.gameMode === 'letter-reflex' || Number(progress) >= 99.5;
+        if (allowFinish) {
+          target.finished = true;
+          target.progress = room.settings.gameMode === 'letter-reflex' ? target.progress : 100;
+          target.finishTimeMs = Number.isFinite(finishTimeMs)
+            ? Math.max(500, finishTimeMs)
+            : Date.now() - (room.startTimeMs || Date.now());
+        }
+      }
+
+      checkAllFinished(room);
+      broadcastRoom(code);
+    }
+  );
+
+  socket.on('race:timeout', ({ code }) => {
+    const room = rooms.get(code);
+    if (!room || room.status !== 'racing') return;
+    clearTimers(room);
+    room.status = 'finished';
+    broadcastRoom(code);
+  });
+
+  socket.on('room:reset', ({ code }) => {
+    const room = rooms.get(code);
+    if (!room || room.hostId !== socket.id) return;
+    clearTimers(room);
+    room.status = 'lobby';
+    room.countdownValue = 3;
+    room.startTimeMs = null;
+    room.players.forEach((p) => {
+      p.progress = 0;
+      p.wpm = 0;
+      p.rawWpm = 0;
+      p.accuracy = 100;
+      p.errors = 0;
+      p.completedWords = 0;
+      p.correctWords = 0;
+      p.correctLetters = 0;
+      p.missedLetters = 0;
+      p.lpm = 0;
+      p.finished = false;
+      p.finishTimeMs = null;
+    });
+    broadcastRoom(code);
+  });
+
+  socket.on('disconnect', () => {
+    leaveCurrentRoom(socket);
+  });
+});
+
+const distDir = path.join(rootDir, 'dist');
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+  app.get('/{*splat}', (_req, res) => {
+    res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
+
+server.listen(PORT, () => {
+  console.log(`[TypeRacer Server] Listening on http://localhost:${PORT}`);
+});
