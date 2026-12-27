@@ -400,7 +400,7 @@
     "category": "arrays",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "Array reversal rearranges elements so the first item becomes last and the last becomes first. Using two pointers starting at opposite ends swaps mirrored pairs inward in O(n) time.",
+    "text": "Array reversal rearranges elements so the first item becomes last and the last becomes first. Using two pointers starting at opposite ends swaps mirrored pairs inward in linear time.",
     "wordCount": 29,
     "estimatedLines": 2
   },
@@ -445,7 +445,7 @@
     "category": "strings",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "A string is an ordered sequence of characters used to represent words, sentences, and text. Characters inside a string can be inspected by index in O(1) time in most implementations.",
+    "text": "A string is an ordered sequence of characters used to represent words, sentences, and text. Characters inside a string can be inspected by index in constant time in most implementations.",
     "wordCount": 30,
     "estimatedLines": 2
   },
@@ -508,7 +508,7 @@
     "category": "linked-lists",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "The head pointer holds a reference to the first node in a linked list. The tail pointer keeps a direct reference to the final node, enabling O(1) appending at the end.",
+    "text": "The head pointer holds a reference to the first node in a linked list. The tail pointer keeps a direct reference to the final node, enabling constant-time appending at the end.",
     "wordCount": 31,
     "estimatedLines": 2
   },
@@ -580,7 +580,7 @@
     "category": "arrays",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "A one-dimensional array stores a single sequential row of elements accessed through one index. Storing daily temperatures or student test scores works naturally inside a one-dimensional array. Scanning every entry from index zero to length minus one takes O(n) time.",
+    "text": "A one-dimensional array stores a single sequential row of elements accessed through one index. Storing daily temperatures or student test scores works naturally inside a one-dimensional array. Scanning every entry from index zero to length minus one takes linear time.",
     "wordCount": 40,
     "estimatedLines": 3
   },
@@ -598,7 +598,7 @@
     "category": "arrays",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "A static array keeps a fixed capacity chosen at creation, while a dynamic array resizes automatically when full. When a dynamic array runs out of room, it typically allocates a larger block such as double the capacity and copies elements over. Although an individual resize costs O(n) time, appending at the end runs in O(1) amortized time.",
+    "text": "A static array keeps a fixed capacity chosen at creation, while a dynamic array resizes automatically when full. When a dynamic array runs out of room, it typically allocates a larger block such as double the capacity and copies elements over. Although an individual resize costs linear time, appending at the end runs in constant amortized time.",
     "wordCount": 57,
     "estimatedLines": 3
   },
@@ -625,7 +625,7 @@
     "category": "arrays",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "Array reversal rearranges elements so the first item becomes last and the last becomes first. Using two pointers starting at opposite ends swaps mirrored pairs inward in O(n) time. Because swaps occur directly inside the existing array, reversal needs only O(1) auxiliary space.",
+    "text": "Array reversal rearranges elements so the first item becomes last and the last becomes first. Using two pointers starting at opposite ends swaps mirrored pairs inward in linear time. Because swaps occur directly inside the existing array, reversal needs only constant auxiliary space.",
     "wordCount": 43,
     "estimatedLines": 3
   },
@@ -634,7 +634,7 @@
     "category": "arrays",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "Array rotation shifts elements cyclically to the left or right by a specified number of positions. Elements pushed past one boundary wrap back around to the opposite end of the array. Reversing three array segments performs an in-place rotation in O(n) time and O(1) extra space.",
+    "text": "Array rotation shifts elements cyclically to the left or right by a specified number of positions. Elements pushed past one boundary wrap back around to the opposite end of the array. Reversing three array segments performs an in-place rotation in linear time and constant extra space.",
     "wordCount": 46,
     "estimatedLines": 3
   },
@@ -670,7 +670,7 @@
     "category": "strings",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "A string is an ordered sequence of characters used to represent words, sentences, and text. Characters inside a string can be inspected by index in O(1) time in most implementations. Many languages treat strings as immutable, so concatenation creates a fresh character buffer.",
+    "text": "A string is an ordered sequence of characters used to represent words, sentences, and text. Characters inside a string can be inspected by index in constant time in most implementations. Many languages treat strings as immutable, so concatenation creates a fresh character buffer.",
     "wordCount": 43,
     "estimatedLines": 3
   },
@@ -679,8 +679,8 @@
     "category": "strings",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "A substring is a contiguous sequence of characters appearing inside a larger string. For example, the word race is a substring inside the word typeracer. Extracting a slice of length k copies k characters and requires O(k) time and space.",
-    "wordCount": 40,
+    "text": "A substring is a contiguous sequence of characters appearing inside a larger string. For example, the word race is a substring inside the word typeracer. Extracting a slice copies each character in the range and takes time and space proportional to slice length.",
+    "wordCount": 43,
     "estimatedLines": 3
   },
   {
@@ -688,7 +688,7 @@
     "category": "strings",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "A palindrome is a string that reads identically forward and backward when compared symmetrically. Words such as level, radar, and civic are classic single-word palindromes. Two pointers moving inward from both ends verify whether a string is a palindrome in O(n) time.",
+    "text": "A palindrome is a string that reads identically forward and backward when compared symmetrically. Words such as level, radar, and civic are classic single-word palindromes. Two pointers moving inward from both ends verify whether a string is a palindrome in linear time.",
     "wordCount": 42,
     "estimatedLines": 3
   },
@@ -715,7 +715,7 @@
     "category": "linked-lists",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "A linked list is a linear data structure made up of nodes connected through pointers or references. Unlike arrays, nodes do not need to reside in contiguous memory locations. Accessing the k-th element requires starting at the head and following links sequentially in O(n) time.",
+    "text": "A linked list is a linear data structure made up of nodes connected through pointers or references. Unlike arrays, nodes do not need to reside in contiguous memory locations. Accessing a specific element requires starting at the head and following links sequentially in linear time.",
     "wordCount": 45,
     "estimatedLines": 3
   },
@@ -733,7 +733,7 @@
     "category": "linked-lists",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "The head pointer holds a reference to the first node in a linked list. The tail pointer keeps a direct reference to the final node, enabling O(1) appending at the end. When a list becomes empty, both head and tail pointers point to null.",
+    "text": "The head pointer holds a reference to the first node in a linked list. The tail pointer keeps a direct reference to the final node, enabling constant-time appending at the end. When a list becomes empty, both head and tail pointers point to null.",
     "wordCount": 44,
     "estimatedLines": 3
   },
@@ -814,7 +814,7 @@
     "category": "searching",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "Linear search inspects elements one by one from the start until the target is found or the end arrives. It requires no prior sorting and works on both arrays and linked lists. Its best-case time is O(1) at index zero, while average and worst-case times are O(n).",
+    "text": "Linear search inspects elements one by one from the start until the target is found or the end arrives. It requires no prior sorting and works on both arrays and linked lists. Its best-case time is constant at index zero, while average and worst-case times are linear.",
     "wordCount": 47,
     "estimatedLines": 3
   },
@@ -823,8 +823,8 @@
     "category": "searching",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "Binary search finds a target inside a sorted collection by repeatedly halving the active search interval. It compares the target against the middle element and discards whichever half cannot hold the value. Halving the interval on every step gives binary search an O(log n) worst-case time complexity.",
-    "wordCount": 47,
+    "text": "Binary search finds a target inside a sorted collection by repeatedly halving the active search interval. It compares the target against the middle element and discards whichever half cannot hold the value. Halving the interval on every step gives binary search a logarithmic worst-case time complexity.",
+    "wordCount": 46,
     "estimatedLines": 3
   },
   {
@@ -841,7 +841,7 @@
     "category": "sorting",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "Bubble sort repeatedly compares adjacent elements and swaps any pair that stands out of order. After each complete pass, the largest remaining element settles into its final position at the end. Although easy to learn, bubble sort takes O(n^2) time in the average and worst cases.",
+    "text": "Bubble sort repeatedly compares adjacent elements and swaps any pair that stands out of order. After each complete pass, the largest remaining element settles into its final position at the end. Although easy to learn, bubble sort takes quadratic time in the average and worst cases.",
     "wordCount": 46,
     "estimatedLines": 3
   },
@@ -850,7 +850,7 @@
     "category": "sorting",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "Selection sort repeatedly locates the smallest remaining item and swaps it into the next sorted slot. It performs at most n minus one swaps, which helps when write operations are unusually costly. Because it scans the unsorted suffix on every pass, selection sort always runs in O(n^2) time.",
+    "text": "Selection sort repeatedly locates the smallest remaining item and swaps it into the next sorted slot. It performs at most n minus one swaps, which helps when write operations are unusually costly. Because it scans the unsorted suffix on every pass, selection sort always runs in quadratic time.",
     "wordCount": 48,
     "estimatedLines": 3
   },
@@ -859,7 +859,7 @@
     "category": "sorting",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "Insertion sort builds a sorted prefix one item at a time by shifting larger items rightward. It performs exceptionally well on tiny arrays and datasets that are already nearly sorted. Its worst-case complexity is O(n^2), while its best-case complexity on sorted data is O(n).",
+    "text": "Insertion sort builds a sorted prefix one item at a time by shifting larger items rightward. It performs exceptionally well on tiny arrays and datasets that are already nearly sorted. Its worst-case complexity is quadratic, while its best-case complexity on sorted data is linear.",
     "wordCount": 44,
     "estimatedLines": 3
   },
@@ -895,7 +895,7 @@
     "category": "strings",
     "difficulty": "easy",
     "kind": "paragraph",
-    "text": "A string is an ordered sequence of characters used to represent words, sentences, and text. Characters inside a string can be inspected by index in O(1) time in most implementations. Many languages treat strings as immutable, so concatenation creates a fresh character buffer. String processing underpins search engines, text editors, compilers, and network protocols.",
+    "text": "A string is an ordered sequence of characters used to represent words, sentences, and text. Characters inside a string can be inspected by index in constant time in most implementations. Many languages treat strings as immutable, so concatenation creates a fresh character buffer. String processing underpins search engines, text editors, compilers, and network protocols.",
     "wordCount": 54,
     "estimatedLines": 4
   },
@@ -967,7 +967,7 @@
     "category": "stacks",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A min stack supports push, pop, top, and retrieving the minimum stored element all in O(1) time.",
+    "text": "A min stack supports push, pop, top, and retrieving the minimum stored element all in constant time.",
     "wordCount": 17,
     "estimatedLines": 1
   },
@@ -994,7 +994,7 @@
     "category": "queues",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A deque allows inserting and deleting elements from both the front and the rear in O(1) time.",
+    "text": "A deque allows inserting and deleting elements from both the front and the rear in constant time.",
     "wordCount": 17,
     "estimatedLines": 1
   },
@@ -1102,8 +1102,8 @@
     "category": "heaps",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Insertion appends an element at the end and runs sift-up until the heap property holds in O(log n) time.",
-    "wordCount": 19,
+    "text": "Insertion appends an element at the end and runs sift-up until the heap property holds in logarithmic time.",
+    "wordCount": 18,
     "estimatedLines": 1
   },
   {
@@ -1129,8 +1129,8 @@
     "category": "graphs",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "An adjacency matrix uses a V by V grid granting O(1) edge checks at the cost of O(V^2) memory.",
-    "wordCount": 19,
+    "text": "An adjacency matrix uses a square grid granting constant-time edge checks at the cost of quadratic vertex memory.",
+    "wordCount": 18,
     "estimatedLines": 1
   },
   {
@@ -1192,7 +1192,7 @@
     "category": "stacks",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A min stack supports push, pop, top, and retrieving the minimum stored element all in O(1) time. An auxiliary stack tracks the running minimum corresponding to each height of the primary stack.",
+    "text": "A min stack supports push, pop, top, and retrieving the minimum stored element all in constant time. An auxiliary stack tracks the running minimum corresponding to each height of the primary stack.",
     "wordCount": 32,
     "estimatedLines": 2
   },
@@ -1219,7 +1219,7 @@
     "category": "queues",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A deque allows inserting and deleting elements from both the front and the rear in O(1) time. Input-restricted deques limit insertions to one end, while output-restricted deques limit deletions to one end.",
+    "text": "A deque allows inserting and deleting elements from both the front and the rear in constant time. Input-restricted deques limit insertions to one end, while output-restricted deques limit deletions to one end.",
     "wordCount": 32,
     "estimatedLines": 2
   },
@@ -1246,7 +1246,7 @@
     "category": "hashing",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A hash table stores key-value pairs inside an array of buckets indexed by a hash function. Insert, delete, and lookup run in O(1) average time when the load factor remains low and hashing distributes well.",
+    "text": "A hash table stores key-value pairs inside an array of buckets indexed by a hash function. Insert, delete, and lookup run in constant average time when the load factor remains low and hashing distributes well.",
     "wordCount": 35,
     "estimatedLines": 2
   },
@@ -1273,7 +1273,7 @@
     "category": "hashing",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A frequency map pairs each distinct value or character with the count of times it appears. Building a frequency table over n elements takes O(n) average time using a hash map.",
+    "text": "A frequency map pairs each distinct value or character with the count of times it appears. Building a frequency table over all elements takes linear average time using a hash map.",
     "wordCount": 31,
     "estimatedLines": 2
   },
@@ -1282,8 +1282,8 @@
     "category": "trees",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A binary search tree orders keys so every left subtree holds smaller values and every right subtree holds larger values. Each comparison discards one entire subtree, giving O(log n) search time when the tree remains balanced.",
-    "wordCount": 36,
+    "text": "A binary search tree orders keys so every left subtree holds smaller values and every right subtree holds larger values. Each comparison discards one entire subtree, giving logarithmic search time when the tree remains balanced.",
+    "wordCount": 35,
     "estimatedLines": 2
   },
   {
@@ -1309,8 +1309,8 @@
     "category": "trees",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A trie is a rooted tree that stores strings character by character along shared prefix paths. Lookup and insertion scale with word length O(L) rather than total number of stored words.",
-    "wordCount": 31,
+    "text": "A trie is a rooted tree that stores strings character by character along shared prefix paths. Lookup and insertion scale linearly with word length rather than the total number of stored words.",
+    "wordCount": 32,
     "estimatedLines": 2
   },
   {
@@ -1327,8 +1327,8 @@
     "category": "heaps",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Insertion appends an element at the end and runs sift-up until the heap property holds in O(log n) time. Extracting the root swaps in the last element and executes sift-down to restore order in O(log n) time.",
-    "wordCount": 37,
+    "text": "Insertion appends an element at the end and runs sift-up until the heap property holds in logarithmic time. Extracting the root swaps in the last element and executes sift-down to restore order in logarithmic time.",
+    "wordCount": 35,
     "estimatedLines": 2
   },
   {
@@ -1336,8 +1336,8 @@
     "category": "heaps",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A priority queue dequeues elements by priority key rather than strictly by arrival timestamp. Implementing a priority queue with a binary heap yields O(1) peek and O(log n) push and pop.",
-    "wordCount": 31,
+    "text": "A priority queue dequeues elements by priority key rather than strictly by arrival timestamp. Implementing a priority queue with a binary heap yields constant-time peek and logarithmic push and pop.",
+    "wordCount": 30,
     "estimatedLines": 2
   },
   {
@@ -1354,8 +1354,8 @@
     "category": "graphs",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "An adjacency matrix uses a V by V grid granting O(1) edge checks at the cost of O(V^2) memory. An adjacency list stores each vertex's actual neighbors using O(V + E) memory, ideal for sparse graphs.",
-    "wordCount": 36,
+    "text": "An adjacency matrix uses a square grid granting constant-time edge checks at the cost of quadratic vertex memory. An adjacency list stores each vertex's actual neighbors using memory proportional to vertices and edges, ideal for sparse graphs.",
+    "wordCount": 37,
     "estimatedLines": 2
   },
   {
@@ -1372,8 +1372,8 @@
     "category": "graphs",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Depth-first search dives as deep as possible along each branch before backtracking to explore siblings. It executes using either recursion or an explicit stack and completes in O(V + E) time on adjacency lists.",
-    "wordCount": 34,
+    "text": "Depth-first search dives as deep as possible along each branch before backtracking to explore siblings. It executes using either recursion or an explicit stack and completes in linear time relative to vertices and edges on adjacency lists.",
+    "wordCount": 37,
     "estimatedLines": 2
   },
   {
@@ -1390,8 +1390,8 @@
     "category": "graphs",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A bipartite graph partitions its vertices into two disjoint sets so every edge crosses between sets. BFS or DFS two-coloring checks bipartiteness in O(V + E) time by confirming no edge links matching colors.",
-    "wordCount": 34,
+    "text": "A bipartite graph partitions its vertices into two disjoint sets so every edge crosses between sets. BFS or DFS two-coloring checks bipartiteness in linear time relative to vertices and edges by confirming no edge links matching colors.",
+    "wordCount": 37,
     "estimatedLines": 2
   },
   {
@@ -1417,7 +1417,7 @@
     "category": "searching",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Jump search advances across sorted blocks of size square-root n before scanning linearly inside the matching block. Interpolation search estimates the likely probe position linearly from key values, averaging O(log log n) on uniform data.",
+    "text": "Jump search advances across sorted blocks of size square-root n before scanning linearly inside the matching block. Interpolation search estimates the likely probe position linearly from key values, averaging doubly logarithmic time on uniform data.",
     "wordCount": 35,
     "estimatedLines": 2
   },
@@ -1426,8 +1426,8 @@
     "category": "sorting",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Merge sort uses divide and conquer to split an array recursively in half, sort each half, and merge them. Merging two sorted slices linearly produces a guaranteed O(n log n) best, average, and worst-case runtime.",
-    "wordCount": 35,
+    "text": "Merge sort uses divide and conquer to split an array recursively in half, sort each half, and merge them. Merging two sorted slices linearly produces a guaranteed linearithmic best, average, and worst-case runtime.",
+    "wordCount": 33,
     "estimatedLines": 2
   },
   {
@@ -1435,8 +1435,8 @@
     "category": "sorting",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Quick sort selects a pivot element and partitions smaller values left and larger values right before recursing. Balanced partitions yield O(n log n) average-case performance with strong cache locality and in-place swaps.",
-    "wordCount": 32,
+    "text": "Quick sort selects a pivot element and partitions smaller values left and larger values right before recursing. Balanced partitions yield linearithmic average-case performance with strong cache locality and in-place swaps.",
+    "wordCount": 30,
     "estimatedLines": 2
   },
   {
@@ -1444,8 +1444,8 @@
     "category": "sorting",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Heap sort builds a max-heap from the input array and repeatedly extracts the largest item to the unsorted suffix. It guarantees O(n log n) time complexity in best, average, and worst cases while using only O(1) extra space.",
-    "wordCount": 38,
+    "text": "Heap sort builds a max-heap from the input array and repeatedly extracts the largest item to the unsorted suffix. It guarantees linearithmic time complexity in best, average, and worst cases while using only constant extra space.",
+    "wordCount": 36,
     "estimatedLines": 2
   },
   {
@@ -1453,8 +1453,8 @@
     "category": "sorting",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Counting sort bypasses comparisons by tallying key occurrences across a bounded integer range k in O(n + k) time. Radix sort applies a stable digit-by-digit sort from least significant to most significant digit across integers or strings.",
-    "wordCount": 37,
+    "text": "Counting sort bypasses comparisons by tallying key occurrences across a bounded integer range in time linear in items plus key range. Radix sort applies a stable digit-by-digit sort from least significant to most significant digit across integers or strings.",
+    "wordCount": 39,
     "estimatedLines": 2
   },
   {
@@ -1498,7 +1498,7 @@
     "category": "hashing",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A frequency map pairs each distinct value or character with the count of times it appears. Building a frequency table over n elements takes O(n) average time using a hash map. Frequency maps power duplicate detection, mode calculation, anagram checks, and voting problems.",
+    "text": "A frequency map pairs each distinct value or character with the count of times it appears. Building a frequency table over all elements takes linear average time using a hash map. Frequency maps power duplicate detection, mode calculation, anagram checks, and voting problems.",
     "wordCount": 43,
     "estimatedLines": 3
   },
@@ -1507,8 +1507,8 @@
     "category": "trees",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A binary search tree orders keys so every left subtree holds smaller values and every right subtree holds larger values. Each comparison discards one entire subtree, giving O(log n) search time when the tree remains balanced. However, inserting already sorted keys into an unbalanced BST produces a skewed chain with O(n) worst-case time.",
-    "wordCount": 53,
+    "text": "A binary search tree orders keys so every left subtree holds smaller values and every right subtree holds larger values. Each comparison discards one entire subtree, giving logarithmic search time when the tree remains balanced. However, inserting already sorted keys into an unbalanced BST produces a skewed chain with linear worst-case time.",
+    "wordCount": 52,
     "estimatedLines": 3
   },
   {
@@ -1534,8 +1534,8 @@
     "category": "trees",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A trie is a rooted tree that stores strings character by character along shared prefix paths. Lookup and insertion scale with word length O(L) rather than total number of stored words. Tries power search autocomplete, spell checking, and IP longest-prefix routing tables efficiently.",
-    "wordCount": 43,
+    "text": "A trie is a rooted tree that stores strings character by character along shared prefix paths. Lookup and insertion scale linearly with word length rather than the total number of stored words. Tries power search autocomplete, spell checking, and IP longest-prefix routing tables efficiently.",
+    "wordCount": 44,
     "estimatedLines": 3
   },
   {
@@ -1552,8 +1552,8 @@
     "category": "heaps",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Insertion appends an element at the end and runs sift-up until the heap property holds in O(log n) time. Extracting the root swaps in the last element and executes sift-down to restore order in O(log n) time. Floyd's bottom-up build-heap algorithm transforms an unsorted array into a valid heap in O(n) time.",
-    "wordCount": 52,
+    "text": "Insertion appends an element at the end and runs sift-up until the heap property holds in logarithmic time. Extracting the root swaps in the last element and executes sift-down to restore order in logarithmic time. Floyd's bottom-up build-heap algorithm transforms an unsorted array into a valid heap in linear time.",
+    "wordCount": 50,
     "estimatedLines": 3
   },
   {
@@ -1561,8 +1561,8 @@
     "category": "heaps",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A priority queue dequeues elements by priority key rather than strictly by arrival timestamp. Implementing a priority queue with a binary heap yields O(1) peek and O(log n) push and pop. Dijkstra's shortest path algorithm and operating system task schedulers depend heavily on priority queues.",
-    "wordCount": 45,
+    "text": "A priority queue dequeues elements by priority key rather than strictly by arrival timestamp. Implementing a priority queue with a binary heap yields constant-time peek and logarithmic push and pop. Dijkstra's shortest path algorithm and operating system task schedulers depend heavily on priority queues.",
+    "wordCount": 44,
     "estimatedLines": 3
   },
   {
@@ -1579,8 +1579,8 @@
     "category": "graphs",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "An adjacency matrix uses a V by V grid granting O(1) edge checks at the cost of O(V^2) memory. An adjacency list stores each vertex's actual neighbors using O(V + E) memory, ideal for sparse graphs. Dense graphs favor matrices for quick lookup, whereas real-world road and social networks favor lists.",
-    "wordCount": 51,
+    "text": "An adjacency matrix uses a square grid granting constant-time edge checks at the cost of quadratic vertex memory. An adjacency list stores each vertex's actual neighbors using memory proportional to vertices and edges, ideal for sparse graphs. Dense graphs favor matrices for quick lookup, whereas real-world road and social networks favor lists.",
+    "wordCount": 52,
     "estimatedLines": 3
   },
   {
@@ -1597,8 +1597,8 @@
     "category": "graphs",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Depth-first search dives as deep as possible along each branch before backtracking to explore siblings. It executes using either recursion or an explicit stack and completes in O(V + E) time on adjacency lists. DFS detects cycles, locates connected components, and generates topological orderings.",
-    "wordCount": 44,
+    "text": "Depth-first search dives as deep as possible along each branch before backtracking to explore siblings. It executes using either recursion or an explicit stack and completes in linear time relative to vertices and edges on adjacency lists. DFS detects cycles, locates connected components, and generates topological orderings.",
+    "wordCount": 47,
     "estimatedLines": 3
   },
   {
@@ -1615,8 +1615,8 @@
     "category": "graphs",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A bipartite graph partitions its vertices into two disjoint sets so every edge crosses between sets. BFS or DFS two-coloring checks bipartiteness in O(V + E) time by confirming no edge links matching colors. Equivalently, a graph is bipartite if and only if it contains no odd-length cycle.",
-    "wordCount": 48,
+    "text": "A bipartite graph partitions its vertices into two disjoint sets so every edge crosses between sets. BFS or DFS two-coloring checks bipartiteness in linear time relative to vertices and edges by confirming no edge links matching colors. Equivalently, a graph is bipartite if and only if it contains no odd-length cycle.",
+    "wordCount": 51,
     "estimatedLines": 3
   },
   {
@@ -1624,8 +1624,8 @@
     "category": "searching",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Lower bound returns the first index whose value is greater than or equal to the target in a sorted array. Upper bound returns the first index whose value is strictly greater than the target. Both variants run in O(log n) time and count duplicate occurrences cleanly via index subtraction.",
-    "wordCount": 49,
+    "text": "Lower bound returns the first index whose value is greater than or equal to the target in a sorted array. Upper bound returns the first index whose value is strictly greater than the target. Both variants run in logarithmic time and count duplicate occurrences cleanly via index subtraction.",
+    "wordCount": 48,
     "estimatedLines": 3
   },
   {
@@ -1642,7 +1642,7 @@
     "category": "searching",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Jump search advances across sorted blocks of size square-root n before scanning linearly inside the matching block. Interpolation search estimates the likely probe position linearly from key values, averaging O(log log n) on uniform data. Non-uniform skewed data can degrade interpolation search to O(n) worst-case time.",
+    "text": "Jump search advances across sorted blocks of size square-root n before scanning linearly inside the matching block. Interpolation search estimates the likely probe position linearly from key values, averaging doubly logarithmic time on uniform data. Non-uniform skewed data can degrade interpolation search to linear worst-case time.",
     "wordCount": 46,
     "estimatedLines": 3
   },
@@ -1651,8 +1651,8 @@
     "category": "sorting",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Merge sort uses divide and conquer to split an array recursively in half, sort each half, and merge them. Merging two sorted slices linearly produces a guaranteed O(n log n) best, average, and worst-case runtime. Merge sort is stable and excels on linked lists and external disk sorting of massive files.",
-    "wordCount": 51,
+    "text": "Merge sort uses divide and conquer to split an array recursively in half, sort each half, and merge them. Merging two sorted slices linearly produces a guaranteed linearithmic best, average, and worst-case runtime. Merge sort is stable and excels on linked lists and external disk sorting of massive files.",
+    "wordCount": 49,
     "estimatedLines": 3
   },
   {
@@ -1660,8 +1660,8 @@
     "category": "sorting",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Quick sort selects a pivot element and partitions smaller values left and larger values right before recursing. Balanced partitions yield O(n log n) average-case performance with strong cache locality and in-place swaps. Poor pivots on already sorted inputs can trigger O(n^2) worst-case time unless randomized or median-of-three pivots are chosen.",
-    "wordCount": 50,
+    "text": "Quick sort selects a pivot element and partitions smaller values left and larger values right before recursing. Balanced partitions yield linearithmic average-case performance with strong cache locality and in-place swaps. Poor pivots on already sorted inputs can trigger quadratic worst-case time unless randomized or median-of-three pivots are chosen.",
+    "wordCount": 48,
     "estimatedLines": 3
   },
   {
@@ -1669,8 +1669,8 @@
     "category": "sorting",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Heap sort builds a max-heap from the input array and repeatedly extracts the largest item to the unsorted suffix. It guarantees O(n log n) time complexity in best, average, and worst cases while using only O(1) extra space. Because heap access patterns jump across indices, heap sort exhibits weaker cache locality than quick sort.",
-    "wordCount": 54,
+    "text": "Heap sort builds a max-heap from the input array and repeatedly extracts the largest item to the unsorted suffix. It guarantees linearithmic time complexity in best, average, and worst cases while using only constant extra space. Because heap access patterns jump across indices, heap sort exhibits weaker cache locality than quick sort.",
+    "wordCount": 52,
     "estimatedLines": 3
   },
   {
@@ -1678,8 +1678,8 @@
     "category": "sorting",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Counting sort bypasses comparisons by tallying key occurrences across a bounded integer range k in O(n + k) time. Radix sort applies a stable digit-by-digit sort from least significant to most significant digit across integers or strings. Non-comparison sorts break the O(n log n) lower bound when key lengths or ranges stay small relative to n.",
-    "wordCount": 56,
+    "text": "Counting sort bypasses comparisons by tallying key occurrences across a bounded integer range in time linear in items plus key range. Radix sort applies a stable digit-by-digit sort from least significant to most significant digit across integers or strings. Non-comparison sorts break the linearithmic lower bound when key lengths or ranges stay small relative to input size.",
+    "wordCount": 57,
     "estimatedLines": 3
   },
   {
@@ -1714,8 +1714,8 @@
     "category": "dynamic-programming",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Naive recursive Fibonacci recomputes identical terms exponentially, whereas DP reduces it to O(n) time. Rolling two previous variables further compresses Fibonacci space complexity down to O(1). Minimum coin change computes optimal counts bottom-up across every target amount up to the goal sum.",
-    "wordCount": 42,
+    "text": "Naive recursive Fibonacci recomputes identical terms exponentially, whereas dynamic programming reduces it to linear time. Rolling two previous variables further compresses Fibonacci space complexity down to constant space. Minimum coin change computes optimal counts bottom-up across every target amount up to the goal sum.",
+    "wordCount": 44,
     "estimatedLines": 3
   },
   {
@@ -1723,8 +1723,8 @@
     "category": "greedy",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A greedy algorithm selects the locally best option at each step hoping to build a globally optimal solution. Greedy methods succeed only when problems satisfy both the greedy choice property and optimal substructure. Activity selection sorts intervals by finish time and picks non-overlapping meetings greedily in O(n log n) time.",
-    "wordCount": 50,
+    "text": "A greedy algorithm selects the locally best option at each step hoping to build a globally optimal solution. Greedy methods succeed only when problems satisfy both the greedy choice property and optimal substructure. Activity selection sorts intervals by finish time and picks non-overlapping meetings greedily in linearithmic time.",
+    "wordCount": 48,
     "estimatedLines": 3
   },
   {
@@ -1732,7 +1732,7 @@
     "category": "greedy",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Fractional knapsack allows taking partial items, enabling an optimal greedy fill ordered by value-to-weight ratio. By contrast, the 0/1 knapsack requires whole items and fails greedy strategies, demanding dynamic programming. A greedy algorithm selects the locally best option at each step hoping to build a globally optimal solution.",
+    "text": "Fractional knapsack allows taking partial items, enabling an optimal greedy fill ordered by value-to-weight ratio. By contrast, the zero-one knapsack requires whole items and fails greedy strategies, demanding dynamic programming. A greedy algorithm selects the locally best option at each step hoping to build a globally optimal solution.",
     "wordCount": 48,
     "estimatedLines": 3
   },
@@ -1750,7 +1750,7 @@
     "category": "complexity",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Amortized analysis averages the cost of a sequence of operations to reflect realistic long-run performance. Occasional O(n) dynamic array resizes average cleanly across many O(1) appends to yield O(1) amortized time. This contrasts with worst-case single-operation bounds that judge every operation by its rarest spike.",
+    "text": "Amortized analysis averages the cost of a sequence of operations to reflect realistic long-run performance. Occasional linear dynamic array resizes average cleanly across many constant-time appends to yield constant amortized time. This contrasts with worst-case single-operation bounds that judge every operation by its rarest spike.",
     "wordCount": 45,
     "estimatedLines": 3
   },
@@ -1759,8 +1759,8 @@
     "category": "bit-manipulation",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Bitwise AND, OR, XOR, and NOT manipulate individual binary bits inside integers directly in hardware. XOR cancels identical pairs because x XOR x equals zero, allowing unpaired-element scans in O(1) space. Checking whether a positive integer is a power of two tests whether n AND (n minus one) equals zero.",
-    "wordCount": 50,
+    "text": "Bitwise AND, OR, XOR, and NOT manipulate individual binary bits inside integers directly in hardware. Exclusive OR cancels identical pairs to zero, allowing unpaired-element scans in constant space. Checking whether a positive integer is a power of two tests whether combining the number with one less using bitwise AND equals zero.",
+    "wordCount": 51,
     "estimatedLines": 3
   },
   {
@@ -1777,8 +1777,8 @@
     "category": "heaps",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "Insertion appends an element at the end and runs sift-up until the heap property holds in O(log n) time. Extracting the root swaps in the last element and executes sift-down to restore order in O(log n) time. Floyd's bottom-up build-heap algorithm transforms an unsorted array into a valid heap in O(n) time. A binary heap is a complete binary tree satisfying either the min-heap or max-heap ordering property.",
-    "wordCount": 68,
+    "text": "Insertion appends an element at the end and runs sift-up until the heap property holds in logarithmic time. Extracting the root swaps in the last element and executes sift-down to restore order in logarithmic time. Floyd's bottom-up build-heap algorithm transforms an unsorted array into a valid heap in linear time. A binary heap is a complete binary tree satisfying either the min-heap or max-heap ordering property.",
+    "wordCount": 66,
     "estimatedLines": 4
   },
   {
@@ -1786,8 +1786,8 @@
     "category": "heaps",
     "difficulty": "medium",
     "kind": "paragraph",
-    "text": "A priority queue dequeues elements by priority key rather than strictly by arrival timestamp. Implementing a priority queue with a binary heap yields O(1) peek and O(log n) push and pop. Dijkstra's shortest path algorithm and operating system task schedulers depend heavily on priority queues. A binary heap is a complete binary tree satisfying either the min-heap or max-heap ordering property.",
-    "wordCount": 61,
+    "text": "A priority queue dequeues elements by priority key rather than strictly by arrival timestamp. Implementing a priority queue with a binary heap yields constant-time peek and logarithmic push and pop. Dijkstra's shortest path algorithm and operating system task schedulers depend heavily on priority queues. A binary heap is a complete binary tree satisfying either the min-heap or max-heap ordering property.",
+    "wordCount": 60,
     "estimatedLines": 4
   },
   {
@@ -1858,7 +1858,7 @@
     "category": "dynamic-programming",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "The 0/1 knapsack problem maximizes total value under a weight limit when each item may be chosen at most once.",
+    "text": "The zero-one knapsack problem maximizes total value under a weight limit when each item may be chosen at most once.",
     "wordCount": 20,
     "estimatedLines": 1
   },
@@ -1912,8 +1912,8 @@
     "category": "string-algorithms",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Knuth-Morris-Pratt matches a pattern against text in guaranteed O(n + m) time without shifting the text pointer backward.",
-    "wordCount": 18,
+    "text": "Knuth-Morris-Pratt matches a pattern against text in linear time proportional to text plus pattern length without moving the text pointer backward.",
+    "wordCount": 21,
     "estimatedLines": 1
   },
   {
@@ -1930,8 +1930,8 @@
     "category": "string-algorithms",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Rabin-Karp compares numeric rolling hashes of text windows against the pattern hash in O(1) per shift.",
-    "wordCount": 16,
+    "text": "Rabin-Karp compares numeric rolling hashes of text windows against the pattern hash in constant time per shift.",
+    "wordCount": 17,
     "estimatedLines": 1
   },
   {
@@ -1975,7 +1975,7 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "An LRU cache evicts the least recently used entry by pairing a hash map with a doubly linked list for O(1) operations.",
+    "text": "An LRU cache evicts the least recently used entry by pairing a hash map with a doubly linked list for constant-time operations.",
     "wordCount": 22,
     "estimatedLines": 1
   },
@@ -1984,8 +1984,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Heavy-light decomposition partitions tree edges into heavy and light chains so any path crosses O(log n) chains.",
-    "wordCount": 17,
+    "text": "Heavy-light decomposition partitions tree edges into heavy and light chains so any path crosses at most a logarithmic number of chains.",
+    "wordCount": 21,
     "estimatedLines": 1
   },
   {
@@ -1993,8 +1993,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A persistent segment tree preserves every historical version by copying only O(log n) nodes along updated paths.",
-    "wordCount": 17,
+    "text": "A persistent segment tree preserves every historical version by copying only a logarithmic number of nodes along updated paths.",
+    "wordCount": 19,
     "estimatedLines": 1
   },
   {
@@ -2011,8 +2011,8 @@
     "category": "complexity",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "The Master theorem solves divide-and-conquer recurrences of the form T(n) = aT(n/b) + f(n) directly.",
-    "wordCount": 15,
+    "text": "The Master theorem solves divide-and-conquer recurrences directly by balancing recursive branching cost against extra combination work.",
+    "wordCount": 16,
     "estimatedLines": 1
   },
   {
@@ -2038,8 +2038,8 @@
     "category": "sorting",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Tim sort detects existing sorted runs, pads short runs with insertion sort, and merges them adaptively in O(n log n) worst time.",
-    "wordCount": 22,
+    "text": "Tim sort detects existing sorted runs, pads short runs with insertion sort, and merges them adaptively in linearithmic worst-case time.",
+    "wordCount": 20,
     "estimatedLines": 1
   },
   {
@@ -2101,7 +2101,7 @@
     "category": "dynamic-programming",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Longest increasing subsequence finds the longest strictly ascending subsequence hidden inside an array. A direct dynamic programming transition checks all prior smaller elements in O(n^2) time.",
+    "text": "Longest increasing subsequence finds the longest strictly ascending subsequence hidden inside an array. A direct dynamic programming transition checks all prior smaller elements in quadratic time.",
     "wordCount": 26,
     "estimatedLines": 2
   },
@@ -2110,8 +2110,8 @@
     "category": "dynamic-programming",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Levenshtein edit distance measures the minimum insertions, deletions, and substitutions converting one string into another. Each DP cell evaluates those three transitions against neighboring prefixes in O(n times m) time.",
-    "wordCount": 30,
+    "text": "Levenshtein edit distance measures the minimum insertions, deletions, and substitutions converting one string into another. Each dynamic programming cell evaluates those three transitions against neighboring prefixes in time proportional to both string lengths.",
+    "wordCount": 33,
     "estimatedLines": 2
   },
   {
@@ -2119,8 +2119,8 @@
     "category": "dynamic-programming",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Interval DP defines states over contiguous subranges and iterates splits by increasing interval length. Matrix chain multiplication chooses parenthesizations minimizing total scalar multiplications in O(n^3) time.",
-    "wordCount": 26,
+    "text": "Interval DP defines states over contiguous subranges and iterates splits by increasing interval length. Matrix chain multiplication chooses grouping orders minimizing total scalar multiplications in cubic time.",
+    "wordCount": 27,
     "estimatedLines": 2
   },
   {
@@ -2128,8 +2128,8 @@
     "category": "dynamic-programming",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Bitmask DP encodes small subsets of visited items inside integer bits to handle permutations efficiently. Held-Karp solves the traveling salesperson problem in O(n^2 times 2^n) time instead of naive O(n!) enumeration.",
-    "wordCount": 31,
+    "text": "Bitmask DP encodes small subsets of visited items inside integer bits to handle permutations efficiently. Held-Karp solves the traveling salesperson problem in exponential subset-dynamic-programming time instead of naive factorial enumeration.",
+    "wordCount": 30,
     "estimatedLines": 2
   },
   {
@@ -2137,8 +2137,8 @@
     "category": "string-algorithms",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Knuth-Morris-Pratt matches a pattern against text in guaranteed O(n + m) time without shifting the text pointer backward. It precomputes a longest-proper-prefix-suffix table encoding how far the pattern safely reuses matched prefixes.",
-    "wordCount": 32,
+    "text": "Knuth-Morris-Pratt matches a pattern against text in linear time proportional to text plus pattern length without moving the text pointer backward. It precomputes a longest-proper-prefix-suffix table encoding how far the pattern safely reuses matched prefixes.",
+    "wordCount": 35,
     "estimatedLines": 2
   },
   {
@@ -2146,8 +2146,8 @@
     "category": "string-algorithms",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "The Z algorithm computes an array where entry i records the longest prefix matching the substring starting at i. Maintaining a rightmost matched Z-box reuses earlier comparisons to finish in strict O(n) linear time.",
-    "wordCount": 34,
+    "text": "The Z algorithm computes an array where entry i records the longest prefix matching the substring starting at i. Maintaining a rightmost matched Z-box reuses earlier comparisons to finish in strict linear time.",
+    "wordCount": 33,
     "estimatedLines": 2
   },
   {
@@ -2155,8 +2155,8 @@
     "category": "string-algorithms",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Rabin-Karp compares numeric rolling hashes of text windows against the pattern hash in O(1) per shift. Removing the outgoing leftmost character and appending the incoming character updates the hash incrementally.",
-    "wordCount": 30,
+    "text": "Rabin-Karp compares numeric rolling hashes of text windows against the pattern hash in constant time per shift. Removing the outgoing leftmost character and appending the incoming character updates the hash incrementally.",
+    "wordCount": 31,
     "estimatedLines": 2
   },
   {
@@ -2182,8 +2182,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A skip list layers probabilistic express lanes over a sorted linked list to bypass sequential node scans. Random coin flips promote nodes to higher levels, yielding O(log n) expected search, insert, and delete times.",
-    "wordCount": 34,
+    "text": "A skip list layers probabilistic express lanes over a sorted linked list to bypass sequential node scans. Random coin flips promote nodes to higher levels, yielding logarithmic expected search, insert, and delete times.",
+    "wordCount": 33,
     "estimatedLines": 2
   },
   {
@@ -2191,8 +2191,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A treap fuses a binary search tree on keys with a binary heap ordering on randomly assigned priorities. Random priorities keep expected height O(log n) with straightforward split and merge operations.",
-    "wordCount": 31,
+    "text": "A treap fuses a binary search tree on keys with a binary heap ordering on randomly assigned priorities. Random priorities keep expected height logarithmic with straightforward split and merge operations.",
+    "wordCount": 30,
     "estimatedLines": 2
   },
   {
@@ -2200,7 +2200,7 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "An LRU cache evicts the least recently used entry by pairing a hash map with a doubly linked list for O(1) operations. Every access unlinks the node and moves it to the head so the tail always identifies the stalest entry.",
+    "text": "An LRU cache evicts the least recently used entry by pairing a hash map with a doubly linked list for constant-time operations. Every access unlinks the node and moves it to the head so the tail always identifies the stalest entry.",
     "wordCount": 41,
     "estimatedLines": 2
   },
@@ -2209,8 +2209,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Heavy-light decomposition partitions tree edges into heavy and light chains so any path crosses O(log n) chains. Flattening heavy chains onto a segment tree answers arbitrary tree path queries and updates in O(log^2 n) time.",
-    "wordCount": 35,
+    "text": "Heavy-light decomposition partitions tree edges into heavy and light chains so any path crosses at most a logarithmic number of chains. Flattening heavy chains onto a segment tree answers arbitrary tree path queries and updates in squared logarithmic time.",
+    "wordCount": 39,
     "estimatedLines": 2
   },
   {
@@ -2218,8 +2218,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A persistent segment tree preserves every historical version by copying only O(log n) nodes along updated paths. Unchanged subtrees remain shared immutably across versions, avoiding full O(n) snapshots per write.",
-    "wordCount": 30,
+    "text": "A persistent segment tree preserves every historical version by copying only a logarithmic number of nodes along updated paths. Unchanged subtrees remain shared immutably across versions, avoiding full linear snapshots per write.",
+    "wordCount": 32,
     "estimatedLines": 2
   },
   {
@@ -2236,7 +2236,7 @@
     "category": "complexity",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "The Master theorem solves divide-and-conquer recurrences of the form T(n) = aT(n/b) + f(n) directly. Comparing f(n) against the critical leaf exponent log base b of a determines which level dominates runtime.",
+    "text": "The Master theorem solves divide-and-conquer recurrences directly by balancing recursive branching cost against extra combination work. Comparing combination work against the critical recursive leaf growth rate determines which level dominates overall runtime.",
     "wordCount": 32,
     "estimatedLines": 2
   },
@@ -2263,8 +2263,8 @@
     "category": "sorting",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Tim sort detects existing sorted runs, pads short runs with insertion sort, and merges them adaptively in O(n log n) worst time. Intro sort begins with quick sort, switches to heap sort when recursion deepens excessively, and finishes small slices with insertion sort.",
-    "wordCount": 43,
+    "text": "Tim sort detects existing sorted runs, pads short runs with insertion sort, and merges them adaptively in linearithmic worst-case time. Intro sort begins with quick sort, switches to heap sort when recursion deepens excessively, and finishes small slices with insertion sort.",
+    "wordCount": 41,
     "estimatedLines": 2
   },
   {
@@ -2299,8 +2299,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A wavelet tree partitions sequence alphabets recursively by value range into compact bit vectors per level. Supporting rank queries on each bit vector answers range quantile, frequency, and count queries in O(log sigma) time.",
-    "wordCount": 34,
+    "text": "A wavelet tree partitions sequence alphabets recursively by value range into compact bit vectors per level. Supporting rank queries on each bit vector answers range quantile, frequency, and count queries in time logarithmic in alphabet size.",
+    "wordCount": 36,
     "estimatedLines": 2
   },
   {
@@ -2335,8 +2335,8 @@
     "category": "trees",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A splay tree moves every accessed key to the root via zig, zig-zig, and zig-zag rotations for amortized O(log n) access. Because recently queried items stay near the root, splay trees automatically exploit temporal locality in skewed workloads.",
-    "wordCount": 38,
+    "text": "A splay tree moves every accessed key to the root via zig, zig-zig, and zig-zag rotations for logarithmic amortized access. Because recently queried items stay near the root, splay trees automatically exploit temporal locality in skewed workloads.",
+    "wordCount": 37,
     "estimatedLines": 2
   },
   {
@@ -2344,8 +2344,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A segment tree represents an array of length n inside an array of size roughly 4n supporting range queries in O(log n) time. Each internal segment tree node stores an associative aggregate such as sum, min, max, or GCD over its child span.",
-    "wordCount": 43,
+    "text": "A segment tree stores an array inside roughly four times as many flat slots, supporting range queries in logarithmic time. Each internal segment tree node stores an associative aggregate such as sum, min, max, or GCD over its child span.",
+    "wordCount": 40,
     "estimatedLines": 2
   },
   {
@@ -2353,8 +2353,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A Fenwick tree updates index i by repeatedly advancing i by i bitwise AND negative i until exceeding array length n. Prefix queries on a Fenwick tree accumulate values downward by stripping the lowest set bit with i minus (i AND -i).",
-    "wordCount": 42,
+    "text": "A Fenwick tree updates index i by repeatedly advancing i by i bitwise AND negative i until exceeding array length n. Prefix queries on a Fenwick tree accumulate values downward by stripping the lowest set bit at each jump step.",
+    "wordCount": 40,
     "estimatedLines": 2
   },
   {
@@ -2362,7 +2362,7 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A sparse table precomputes answers over all power-of-two interval lengths in O(n log n) time and space. Idempotent queries like range minimum, maximum, and GCD overlap two power-of-two blocks to answer in O(1) time.",
+    "text": "A sparse table precomputes answers over all power-of-two interval lengths in linearithmic time and space. Idempotent queries like range minimum, maximum, and greatest common divisor overlap two power-of-two blocks to answer in constant time.",
     "wordCount": 34,
     "estimatedLines": 2
   },
@@ -2380,8 +2380,8 @@
     "category": "string-algorithms",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Rabin-Karp compares numeric rolling hashes of text windows against the pattern hash in O(1) per shift. Removing the outgoing leftmost character and appending the incoming character updates the hash incrementally. Average-case matching runs in O(n + m) time, though explicit character checks guard against spurious hash collisions.",
-    "wordCount": 47,
+    "text": "Rabin-Karp compares numeric rolling hashes of text windows against the pattern hash in constant time per shift. Removing the outgoing leftmost character and appending the incoming character updates the hash incrementally. Average-case matching runs in linear time proportional to text plus pattern length, though explicit character checks guard against hash collisions.",
+    "wordCount": 51,
     "estimatedLines": 3
   },
   {
@@ -2389,8 +2389,8 @@
     "category": "string-algorithms",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A suffix array stores starting indices of all suffixes sorted lexicographically inside compact linear memory. Pairing a suffix array with an LCP array answers distinct-substring and repeated-pattern queries swiftly. A suffix automaton is the minimal deterministic finite automaton recognizing every substring in O(n) states.",
-    "wordCount": 44,
+    "text": "A suffix array stores starting indices of all suffixes sorted lexicographically inside compact linear memory. Pairing a suffix array with an LCP array answers distinct-substring and repeated-pattern queries swiftly. A suffix automaton is the minimal deterministic finite automaton recognizing every substring using a linear number of states.",
+    "wordCount": 47,
     "estimatedLines": 3
   },
   {
@@ -2407,8 +2407,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A skip list layers probabilistic express lanes over a sorted linked list to bypass sequential node scans. Random coin flips promote nodes to higher levels, yielding O(log n) expected search, insert, and delete times. Lock-free concurrent skip lists often substitute for balanced trees inside in-memory storage engines.",
-    "wordCount": 47,
+    "text": "A skip list layers probabilistic express lanes over a sorted linked list to bypass sequential node scans. Random coin flips promote nodes to higher levels, yielding logarithmic expected search, insert, and delete times. Lock-free concurrent skip lists often substitute for balanced trees inside in-memory storage engines.",
+    "wordCount": 46,
     "estimatedLines": 3
   },
   {
@@ -2416,8 +2416,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A treap fuses a binary search tree on keys with a binary heap ordering on randomly assigned priorities. Random priorities keep expected height O(log n) with straightforward split and merge operations. Implicit treaps index sequences dynamically to support range reversals and cuts in logarithmic expected time.",
-    "wordCount": 46,
+    "text": "A treap fuses a binary search tree on keys with a binary heap ordering on randomly assigned priorities. Random priorities keep expected height logarithmic with straightforward split and merge operations. Implicit treaps index sequences dynamically to support range reversals and cuts in logarithmic expected time.",
+    "wordCount": 45,
     "estimatedLines": 3
   },
   {
@@ -2425,7 +2425,7 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "An LRU cache evicts the least recently used entry by pairing a hash map with a doubly linked list for O(1) operations. Every access unlinks the node and moves it to the head so the tail always identifies the stalest entry. An LFU cache tracks access counts inside frequency-bucketed doubly linked lists to evict the least frequently requested key.",
+    "text": "An LRU cache evicts the least recently used entry by pairing a hash map with a doubly linked list for constant-time operations. Every access unlinks the node and moves it to the head so the tail always identifies the stalest entry. An LFU cache tracks access counts inside frequency-bucketed doubly linked lists to evict the least frequently requested key.",
     "wordCount": 59,
     "estimatedLines": 3
   },
@@ -2434,8 +2434,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Heavy-light decomposition partitions tree edges into heavy and light chains so any path crosses O(log n) chains. Flattening heavy chains onto a segment tree answers arbitrary tree path queries and updates in O(log^2 n) time. Centroid decomposition recursively splits trees at balanced center vertices to solve path-counting queries in O(n log n) time.",
-    "wordCount": 53,
+    "text": "Heavy-light decomposition partitions tree edges into heavy and light chains so any path crosses at most a logarithmic number of chains. Flattening heavy chains onto a segment tree answers arbitrary tree path queries and updates in squared logarithmic time. Centroid decomposition recursively splits trees at balanced center vertices to solve path-counting queries in linearithmic time.",
+    "wordCount": 55,
     "estimatedLines": 3
   },
   {
@@ -2443,8 +2443,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A persistent segment tree preserves every historical version by copying only O(log n) nodes along updated paths. Unchanged subtrees remain shared immutably across versions, avoiding full O(n) snapshots per write. Persistent trees resolve k-th smallest element inside arbitrary subarray ranges cleanly in O(log n) time.",
-    "wordCount": 45,
+    "text": "A persistent segment tree preserves every historical version by copying only a logarithmic number of nodes along updated paths. Unchanged subtrees remain shared immutably across versions, avoiding full linear snapshots per write. Persistent trees resolve any ranked smallest element inside arbitrary subarray ranges cleanly in logarithmic time.",
+    "wordCount": 47,
     "estimatedLines": 3
   },
   {
@@ -2461,7 +2461,7 @@
     "category": "complexity",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "The Master theorem solves divide-and-conquer recurrences of the form T(n) = aT(n/b) + f(n) directly. Comparing f(n) against the critical leaf exponent log base b of a determines which level dominates runtime. Merge sort yields T(n) = 2T(n/2) + O(n), falling into the balanced case for O(n log n) total cost.",
+    "text": "The Master theorem solves divide-and-conquer recurrences directly by balancing recursive branching cost against extra combination work. Comparing combination work against the critical recursive leaf growth rate determines which level dominates overall runtime. Merge sort splits into two equal halves with linear merging, falling into the balanced case for linearithmic total cost.",
     "wordCount": 51,
     "estimatedLines": 3
   },
@@ -2470,7 +2470,7 @@
     "category": "complexity",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "The accounting method assigns artificial amortized charges to operations, banking surplus credit for rare spikes. The potential method defines a mathematical energy function mapping data structure state to stored prepaid work. Both rigorous techniques prove O(1) amortized costs for dynamic table doubling and multi-pop stacks.",
+    "text": "The accounting method assigns artificial amortized charges to operations, banking surplus credit for rare spikes. The potential method defines a mathematical energy function mapping data structure state to stored prepaid work. Both rigorous techniques prove constant amortized costs for dynamic table doubling and multi-pop stacks.",
     "wordCount": 45,
     "estimatedLines": 3
   },
@@ -2488,8 +2488,8 @@
     "category": "sorting",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Tim sort detects existing sorted runs, pads short runs with insertion sort, and merges them adaptively in O(n log n) worst time. Intro sort begins with quick sort, switches to heap sort when recursion deepens excessively, and finishes small slices with insertion sort. Both hybrids combine real-world speed with airtight worst-case guarantees inside modern standard libraries.",
-    "wordCount": 56,
+    "text": "Tim sort detects existing sorted runs, pads short runs with insertion sort, and merges them adaptively in linearithmic worst-case time. Intro sort begins with quick sort, switches to heap sort when recursion deepens excessively, and finishes small slices with insertion sort. Both hybrids combine real-world speed with airtight worst-case guarantees inside modern standard libraries.",
+    "wordCount": 54,
     "estimatedLines": 3
   },
   {
@@ -2524,8 +2524,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A wavelet tree partitions sequence alphabets recursively by value range into compact bit vectors per level. Supporting rank queries on each bit vector answers range quantile, frequency, and count queries in O(log sigma) time. Wavelet trees unify compressed string indexing with multidimensional point-counting structures.",
-    "wordCount": 44,
+    "text": "A wavelet tree partitions sequence alphabets recursively by value range into compact bit vectors per level. Supporting rank queries on each bit vector answers range quantile, frequency, and count queries in time logarithmic in alphabet size. Wavelet trees unify compressed string indexing with multidimensional point-counting structures.",
+    "wordCount": 46,
     "estimatedLines": 3
   },
   {
@@ -2560,8 +2560,8 @@
     "category": "trees",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A splay tree moves every accessed key to the root via zig, zig-zig, and zig-zag rotations for amortized O(log n) access. Because recently queried items stay near the root, splay trees automatically exploit temporal locality in skewed workloads. A scapegoat tree maintains zero extra per-node balance fields and rebuilds unbalanced subtrees lazily into perfect arrays.",
-    "wordCount": 55,
+    "text": "A splay tree moves every accessed key to the root via zig, zig-zig, and zig-zag rotations for logarithmic amortized access. Because recently queried items stay near the root, splay trees automatically exploit temporal locality in skewed workloads. A scapegoat tree maintains zero extra per-node balance fields and rebuilds unbalanced subtrees lazily into perfect arrays.",
+    "wordCount": 54,
     "estimatedLines": 3
   },
   {
@@ -2569,8 +2569,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A segment tree represents an array of length n inside an array of size roughly 4n supporting range queries in O(log n) time. Each internal segment tree node stores an associative aggregate such as sum, min, max, or GCD over its child span. Lazy propagation defers range updates in pending tags so unaffected subtrees avoid redundant recursion immediately.",
-    "wordCount": 58,
+    "text": "A segment tree stores an array inside roughly four times as many flat slots, supporting range queries in logarithmic time. Each internal segment tree node stores an associative aggregate such as sum, min, max, or GCD over its child span. Lazy propagation defers range updates in pending tags so unaffected subtrees avoid redundant recursion immediately.",
+    "wordCount": 55,
     "estimatedLines": 3
   },
   {
@@ -2578,8 +2578,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A Fenwick tree updates index i by repeatedly advancing i by i bitwise AND negative i until exceeding array length n. Prefix queries on a Fenwick tree accumulate values downward by stripping the lowest set bit with i minus (i AND -i). Range sum between l and r equals prefix(r) minus prefix(l minus 1) using two O(log n) traversals.",
-    "wordCount": 59,
+    "text": "A Fenwick tree updates index i by repeatedly advancing i by i bitwise AND negative i until exceeding array length n. Prefix queries on a Fenwick tree accumulate values downward by stripping the lowest set bit at each jump step. Any subarray range sum equals the right prefix sum minus the prefix sum before the left index using two logarithmic traversals.",
+    "wordCount": 61,
     "estimatedLines": 3
   },
   {
@@ -2587,8 +2587,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A sparse table precomputes answers over all power-of-two interval lengths in O(n log n) time and space. Idempotent queries like range minimum, maximum, and GCD overlap two power-of-two blocks to answer in O(1) time. Non-idempotent queries like range sum decompose an interval into disjoint powers of two in O(log n) time.",
-    "wordCount": 51,
+    "text": "A sparse table precomputes answers over all power-of-two interval lengths in linearithmic time and space. Idempotent queries like range minimum, maximum, and greatest common divisor overlap two power-of-two blocks to answer in constant time. Non-idempotent queries like range sum decompose an interval into disjoint powers of two in logarithmic time.",
+    "wordCount": 50,
     "estimatedLines": 3
   },
   {
@@ -2605,8 +2605,8 @@
     "category": "graphs",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Dijkstra algorithm fails on negative-weight edges because settled vertices may later gain shorter indirect paths. Bellman-Ford relaxes every edge V minus 1 times in O(V * E) time, accurately handling negative edge weights. Performing one extra V-th relaxation pass in Bellman-Ford detects reachable negative-weight cycles immediately.",
-    "wordCount": 46,
+    "text": "Dijkstra algorithm fails on negative-weight edges because settled vertices may later gain shorter indirect paths. Bellman-Ford relaxes every edge up to one fewer than the vertex count in time proportional to vertices times edges, handling negative weights accurately. Performing one extra V-th relaxation pass in Bellman-Ford detects reachable negative-weight cycles immediately.",
+    "wordCount": 51,
     "estimatedLines": 3
   },
   {
@@ -2623,8 +2623,8 @@
     "category": "graphs",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A strongly connected component is a maximal directed subgraph in which every vertex can reach every other vertex. Kosaraju algorithm finds SCCs in O(V + E) time using a DFS finish-order pass followed by DFS on the transposed graph. Tarjan SCC algorithm discovers components in one DFS sweep using discovery times, low-link values, and an active stack.",
-    "wordCount": 57,
+    "text": "A strongly connected component is a maximal directed subgraph in which every vertex can reach every other vertex. Kosaraju algorithm finds strongly connected components in linear time relative to vertices and edges using two DFS passes on the graph and its transpose. Tarjan SCC algorithm discovers components in one DFS sweep using discovery times, low-link values, and an active stack.",
+    "wordCount": 60,
     "estimatedLines": 3
   },
   {
@@ -2632,8 +2632,8 @@
     "category": "dynamic-programming",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "0/1 knapsack iterates capacity backward in a 1D DP array so each item can be selected at most once. Unbounded knapsack iterates capacity forward in a 1D DP array so each item can be chosen arbitrarily many times. Bounded knapsack splits item counts into powers of two to convert multiplicity limits into O(log c) 0/1 items.",
-    "wordCount": 56,
+    "text": "Zero-one knapsack iterates capacity backward in a one-dimensional dynamic programming array so each item can be selected at most once. Unbounded knapsack iterates capacity forward in a 1D DP array so each item can be chosen arbitrarily many times. Bounded knapsack splits item counts into powers of two to convert multiplicity limits into a logarithmic number of zero-one items.",
+    "wordCount": 59,
     "estimatedLines": 3
   },
   {
@@ -2641,8 +2641,8 @@
     "category": "dynamic-programming",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "Bitmask DP encodes visited subsets of size n inside n-bit integers, solving TSP variants in O(n^2 * 2^n) time. Tree DP resolves parent state values bottom-up by aggregating computed results from every child subtree. Rerooting DP transitions root-based answers across edges in two DFS sweeps to compute values for all V roots linearly.",
-    "wordCount": 53,
+    "text": "Bitmask dynamic programming encodes visited subsets inside integer bit flags, solving traveling salesperson variants in exponential subset time. Tree DP resolves parent state values bottom-up by aggregating computed results from every child subtree. Rerooting DP transitions root-based answers across edges in two DFS sweeps to compute values for all V roots linearly.",
+    "wordCount": 52,
     "estimatedLines": 3
   },
   {
@@ -2650,8 +2650,8 @@
     "category": "string-algorithms",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "The KMP prefix function stores the longest proper prefix of each substring that simultaneously matches its suffix. KMP avoids backing up the text cursor on mismatches, locating every occurrence of pattern m inside text n in O(n + m) time. The Z algorithm stores Z[i] as the longest substring starting at i that matches a prefix of the entire string.",
-    "wordCount": 60,
+    "text": "The KMP prefix function stores the longest proper prefix of each substring that simultaneously matches its suffix. KMP avoids backing up the text cursor on mismatches, locating every pattern occurrence in linear time proportional to text plus pattern length. The Z algorithm stores at each index the length of the longest substring starting there that matches a prefix of the entire string.",
+    "wordCount": 62,
     "estimatedLines": 3
   },
   {
@@ -2659,8 +2659,8 @@
     "category": "string-algorithms",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A suffix array stores starting indices of every string suffix arranged in strictly sorted lexicographical order. Prefix-doubling constructs a suffix array in O(n log n) time by ranking suffixes using power-of-two length pairs. Kasai algorithm builds the longest common prefix array between adjacent sorted suffixes in O(n) linear time.",
-    "wordCount": 49,
+    "text": "A suffix array stores starting indices of every string suffix arranged in strictly sorted lexicographical order. Prefix-doubling constructs a suffix array in linearithmic time by ranking suffixes using power-of-two length pairs. Kasai algorithm builds the longest common prefix array between adjacent sorted suffixes in linear time.",
+    "wordCount": 46,
     "estimatedLines": 3
   },
   {
@@ -2668,8 +2668,8 @@
     "category": "advanced-structures",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "A persistent segment tree preserves every historical version by copying only O(log n) nodes along updated paths. Unchanged subtrees remain shared immutably across versions, avoiding full O(n) snapshots per write. Persistent trees resolve k-th smallest element inside arbitrary subarray ranges cleanly in O(log n) time. A segment tree is a binary tree structure answering associative range queries and point updates efficiently.",
-    "wordCount": 61,
+    "text": "A persistent segment tree preserves every historical version by copying only a logarithmic number of nodes along updated paths. Unchanged subtrees remain shared immutably across versions, avoiding full linear snapshots per write. Persistent trees resolve any ranked smallest element inside arbitrary subarray ranges cleanly in logarithmic time. A segment tree is a binary tree structure answering associative range queries and point updates efficiently.",
+    "wordCount": 63,
     "estimatedLines": 4
   },
   {
@@ -2686,7 +2686,7 @@
     "category": "complexity",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "The Master theorem solves divide-and-conquer recurrences of the form T(n) = aT(n/b) + f(n) directly. Comparing f(n) against the critical leaf exponent log base b of a determines which level dominates runtime. Merge sort yields T(n) = 2T(n/2) + O(n), falling into the balanced case for O(n log n) total cost. The accounting method assigns artificial amortized charges to operations, banking surplus credit for rare spikes.",
+    "text": "The Master theorem solves divide-and-conquer recurrences directly by balancing recursive branching cost against extra combination work. Comparing combination work against the critical recursive leaf growth rate determines which level dominates overall runtime. Merge sort splits into two equal halves with linear merging, falling into the balanced case for linearithmic total cost. The accounting method assigns artificial amortized charges to operations, banking surplus credit for rare spikes.",
     "wordCount": 66,
     "estimatedLines": 4
   },
@@ -2695,8 +2695,8 @@
     "category": "complexity",
     "difficulty": "hard",
     "kind": "paragraph",
-    "text": "The accounting method assigns artificial amortized charges to operations, banking surplus credit for rare spikes. The potential method defines a mathematical energy function mapping data structure state to stored prepaid work. Both rigorous techniques prove O(1) amortized costs for dynamic table doubling and multi-pop stacks. The Master theorem solves divide-and-conquer recurrences of the form T(n) = aT(n/b) + f(n) directly.",
-    "wordCount": 60,
+    "text": "The accounting method assigns artificial amortized charges to operations, banking surplus credit for rare spikes. The potential method defines a mathematical energy function mapping data structure state to stored prepaid work. Both rigorous techniques prove constant amortized costs for dynamic table doubling and multi-pop stacks. The Master theorem solves divide-and-conquer recurrences directly by balancing recursive branching cost against extra combination work.",
+    "wordCount": 61,
     "estimatedLines": 4
   }
 ]
