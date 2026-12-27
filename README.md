@@ -64,7 +64,7 @@ npm run dev
 ```
 
 - Frontend: `http://localhost:5173`
-- Socket.IO Server: `http://localhost:3001` (health check: `http://localhost:3001/api/health`)
+- Socket.IO Server: `http://localhost:3001` (health check: `http://localhost:3001/api/health`, room lookup: `http://localhost:3001/api/rooms/:code/exists`)
 
 ## Scripts
 
@@ -74,6 +74,9 @@ npm run dev
 | `npm run dev:client` | Starts only the Vite frontend |
 | `npm run dev:server` | Starts only the Node/Socket.IO backend |
 | `npm run typecheck` | Runs `tsc --noEmit` type checking |
+| `npm test` | Runs the Vitest unit test suite |
+| `npm run test:watch` | Runs Vitest in watch mode |
+| `npm run format:check` | Checks formatting with Prettier |
 | `npm run build` | Type-checks and builds production bundle into `dist/` |
 | `npm run preview` | Previews the production Vite build |
 | `npm start` | Serves both `dist/` and Socket.IO from Node on `PORT` |
