@@ -35,6 +35,17 @@ const NAV_ITEMS: Array<{ id: PageView; label: string; icon: React.ComponentType<
   { id: 'garage', label: 'Garage', icon: Wrench },
 ];
 
+const isNavItemActive = (itemId: PageView, activeView: PageView): boolean => {
+  if (activeView === itemId) return true;
+  if (
+    itemId === 'race-arena' &&
+    (activeView === 'race' || activeView === 'single-word-race' || activeView === 'custom-typing')
+  ) {
+    return true;
+  }
+  return false;
+};
+
 export const Navbar: React.FC<NavbarProps> = ({
   activeView,
   onNavigate,
@@ -73,13 +84,17 @@ export const Navbar: React.FC<NavbarProps> = ({
         </button>
 
         {/* Center Nav */}
-        <nav className="hidden xl:flex items-center gap-0.5 rounded-xl border border-white/[0.06] bg-[#0f1218]/90 p-1">
+        <nav
+          aria-label="Primary navigation"
+          className="hidden xl:flex items-center gap-0.5 rounded-xl border border-white/[0.06] bg-[#0f1218]/90 p-1"
+        >
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-            const active =
-              activeView === id || (id === 'race' && activeView === 'single-word-race');
+            const active = isNavItemActive(id, activeView);
             return (
               <button
                 key={id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
                 onClick={() => onNavigate(id)}
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all duration-150 ${
                   active
@@ -103,7 +118,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 value={draftName}
                 maxLength={18}
                 autoFocus
+                aria-label="Driver name"
                 onChange={(e) => setDraftName(e.target.value)}
+                onBlur={commitName}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') commitName();
                   if (e.key === 'Escape') {
@@ -157,12 +174,17 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Scrollable tablet/mobile nav */}
-      <div className="flex xl:hidden overflow-x-auto gap-1 border-t border-white/[0.05] px-3 py-1.5 no-scrollbar">
+      <nav
+        aria-label="Mobile navigation"
+        className="flex xl:hidden overflow-x-auto gap-1 border-t border-white/[0.05] px-3 py-1.5 no-scrollbar"
+      >
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-          const active = activeView === id || (id === 'race' && activeView === 'single-word-race');
+          const active = isNavItemActive(id, activeView);
           return (
             <button
               key={id}
+              type="button"
+              aria-current={active ? 'page' : undefined}
               onClick={() => onNavigate(id)}
               className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                 active ? 'bg-[#00e5ff]/15 text-[#00e5ff]' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
@@ -173,7 +195,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           );
         })}
-      </div>
+      </nav>
     </header>
   );
 };
