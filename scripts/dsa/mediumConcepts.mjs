@@ -1,4 +1,4 @@
-// Medium DSA Concepts — Doubly/Circular Lists, Monotonic Stacks, Deques, Hashing,
+// Medium DSA Concepts - Doubly/Circular Lists, Monotonic Stacks, Deques, Hashing,
 // BST, AVL, Heaps, Graphs, BFS/DFS, Divide-and-Conquer Sorting, Binary Search variants,
 // Recursion, Backtracking, Greedy, Intro DP, Bit Manipulation, Strings, Amortized Analysis.
 
@@ -8,8 +8,8 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Prefix Sum',
     s: [
       'A prefix sum array stores cumulative totals from index zero up to each position in the original array.',
-      'Precomputing prefix sums takes O(n) time and O(n) auxiliary space.',
-      'Once built, any contiguous range sum from index l to r resolves in O(1) time via subtraction.',
+      'Precomputing prefix sums takes linear time and linear auxiliary space.',
+      'Once built, any contiguous range sum between two indices resolves in constant time via subtraction.',
       'Prefix sums accelerate subarray-sum queries whenever the underlying array does not change frequently.',
     ],
   },
@@ -19,7 +19,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     s: [
       'A suffix sum array stores cumulative totals from each index through the final element of the array.',
       'Combining prefix and suffix sums answers equilibrium-index and left-versus-right split queries cleanly.',
-      'Like prefix sums, construction takes O(n) time and enables constant-time suffix lookups.',
+      'Like prefix sums, construction takes linear time and enables constant-time suffix lookups.',
     ],
   },
   {
@@ -28,7 +28,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     s: [
       'The sliding window technique maintains a dynamic subarray range using two boundary indices.',
       'Expanding the right boundary includes new elements, while advancing the left restores violated constraints.',
-      'By updating running aggregates incrementally instead of recomputing sums from scratch, it runs in O(n) time.',
+      'By updating running aggregates incrementally instead of recomputing sums from scratch, it runs in linear time.',
       'Fixed-size and variable-size windows solve longest-substring and minimum-subarray problems cleanly.',
     ],
   },
@@ -37,7 +37,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Two-Pointer Technique',
     s: [
       'The two-pointer technique traverses a linear structure with two coordinated indices moving purposefully.',
-      'Opposite-end pointers find target pair sums inside sorted arrays in O(n) time and O(1) space.',
+      'Opposite-end pointers find target pair sums inside sorted arrays in linear time and constant space.',
       'Fast-and-slow pointers partition arrays in place, remove duplicates, and locate linked list cycles.',
     ],
   },
@@ -45,9 +45,9 @@ export const MEDIUM_DSA_CONCEPTS = [
     topic: 'arrays',
     subtopic: 'Kadane Algorithm',
     s: [
-      'Kadane’s algorithm finds the contiguous subarray with the maximum possible sum in O(n) time.',
+      'Kadane\'s algorithm finds the contiguous subarray with the maximum possible sum in linear time.',
       'At each index, it chooses between extending the previous running subarray or starting fresh at the current element.',
-      'Tracking both the current best and global best achieves optimal results using only O(1) extra space.',
+      'Tracking both the current best and global best achieves optimal results using only constant extra space.',
       'It handles negative numbers gracefully as long as the global maximum initializes to the first array value.',
     ],
   },
@@ -66,7 +66,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     s: [
       'A doubly linked list stores data alongside two references pointing to the next and previous nodes.',
       'Dual links permit smooth traversal both forward from the head and backward from the tail.',
-      'Deleting an arbitrary known node takes O(1) time without needing to scan for its predecessor.',
+      'Deleting an arbitrary known node takes constant time without needing to scan for its predecessor.',
       'Each node requires extra memory for the backward pointer and careful updates on both links.',
     ],
   },
@@ -94,17 +94,17 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'List Reversal',
     s: [
       'Reversing a linked list redirects every next pointer so the original tail becomes the new head.',
-      'An iterative reversal tracks previous, current, and next references across one O(n) pass.',
-      'Iterative reversal needs O(1) extra space, whereas recursive reversal consumes O(n) call stack space.',
+      'An iterative reversal tracks previous, current, and next references across one linear pass.',
+      'Iterative reversal needs constant extra space, whereas recursive reversal consumes linear call stack space.',
     ],
   },
   {
     topic: 'linked-lists',
     subtopic: 'Floyd Cycle Detection',
     s: [
-      'Floyd’s cycle detection algorithm identifies loops in a linked list using slow and fast pointers.',
+      'Floyd\'s cycle detection algorithm identifies loops in a linked list using slow and fast pointers.',
       'The slow pointer advances one node per step while the fast pointer advances two nodes per step.',
-      'If a cycle exists, the fast pointer laps and meets the slow pointer inside the loop in O(n) time.',
+      'If a cycle exists, the fast pointer laps and meets the slow pointer inside the loop in linear time.',
       'Resetting one pointer to the head and advancing both equally pinpoints the exact cycle entry node.',
     ],
   },
@@ -114,7 +114,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     s: [
       'Locating the middle node in one pass advances a slow pointer once for every two steps of a fast pointer.',
       'Finding the n-th node from the end separates two pointers by a fixed gap of n nodes before marching together.',
-      'Both techniques achieve O(n) time complexity with O(1) auxiliary space.',
+      'Both techniques achieve linear time complexity with constant auxiliary space.',
     ],
   },
   {
@@ -132,16 +132,16 @@ export const MEDIUM_DSA_CONCEPTS = [
     s: [
       'A monotonic stack maintains elements in strictly increasing or decreasing order from bottom to top.',
       'Incoming items pop any violating elements before being pushed, ensuring each element enters and leaves once.',
-      'It solves next-greater-element, stock-span, and largest-rectangle-in-histogram problems in O(n) time.',
+      'It solves next-greater-element, stock-span, and largest-rectangle-in-histogram problems in linear time.',
     ],
   },
   {
     topic: 'stacks',
     subtopic: 'Min Stack',
     s: [
-      'A min stack supports push, pop, top, and retrieving the minimum stored element all in O(1) time.',
+      'A min stack supports push, pop, top, and retrieving the minimum stored element all in constant time.',
       'An auxiliary stack tracks the running minimum corresponding to each height of the primary stack.',
-      'Storing minimum history avoids O(n) rescans whenever the current minimum gets popped.',
+      'Storing minimum history avoids linear rescans whenever the current minimum gets popped.',
     ],
   },
   {
@@ -150,7 +150,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     s: [
       'Infix notation writes operators between operands, whereas prefix places them before and postfix places them after.',
       'Postfix expressions eliminate parentheses because operator order is fully encoded in token sequence.',
-      'Evaluating a postfix expression scans tokens left to right while pushing numbers onto a stack in O(n) time.',
+      'Evaluating a postfix expression scans tokens left to right while pushing numbers onto a stack in linear time.',
       'The shunting-yard algorithm converts infix expressions into postfix form using an operator stack.',
     ],
   },
@@ -160,16 +160,16 @@ export const MEDIUM_DSA_CONCEPTS = [
     s: [
       'A circular queue wraps rear and front indices modulo capacity to reuse freed array slots.',
       'Unlike a naive linear array queue, dequeuing does not permanently waste leading empty space.',
-      'Enqueue and dequeue execute in O(1) time with predictable bounded memory usage.',
+      'Enqueue and dequeue execute in constant time with predictable bounded memory usage.',
     ],
   },
   {
     topic: 'queues',
     subtopic: 'Double-Ended Queue (Deque)',
     s: [
-      'A deque allows inserting and deleting elements from both the front and the rear in O(1) time.',
+      'A deque allows inserting and deleting elements from both the front and the rear in constant time.',
       'Input-restricted deques limit insertions to one end, while output-restricted deques limit deletions to one end.',
-      'A monotonic deque powers sliding-window maximum and minimum queries in O(n) total time.',
+      'A monotonic deque powers sliding-window maximum and minimum queries in linear total time.',
     ],
   },
   {
@@ -178,7 +178,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     s: [
       'A queue can be emulated using an inbox stack for enqueue operations and an outbox stack for dequeue operations.',
       'When the outbox empties, all items pop from the inbox and push into the outbox to reverse order into FIFO.',
-      'Each element moves between stacks at most once, yielding O(1) amortized time per operation.',
+      'Each element moves between stacks at most once, yielding constant amortized time per operation.',
     ],
   },
   {
@@ -195,8 +195,8 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Hash Table',
     s: [
       'A hash table stores key-value pairs inside an array of buckets indexed by a hash function.',
-      'Insert, delete, and lookup run in O(1) average time when the load factor remains low and hashing distributes well.',
-      'In the worst case where every key collides into one bucket, operations can degrade toward O(n) time.',
+      'Insert, delete, and lookup run in constant average time when the load factor remains low and hashing distributes well.',
+      'In the worst case where every key collides into one bucket, operations can degrade toward linear time.',
       'Hash maps store key-value associations, while hash sets store only unique keys for membership tests.',
     ],
   },
@@ -217,7 +217,7 @@ export const MEDIUM_DSA_CONCEPTS = [
       'Load factor equals the number of stored entries divided by the total bucket capacity of a hash table.',
       'Once load factor crosses a threshold such as 0.75, collisions rise sharply and lookup slows down.',
       'Rehashing allocates a larger bucket array and reinserts every existing entry using the updated modulus.',
-      'Although rehashing costs O(n) time, infrequent doubling keeps insertion O(1) amortized.',
+      'Although rehashing costs linear time, infrequent doubling keeps insertion constant amortized.',
     ],
   },
   {
@@ -225,7 +225,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Frequency Map',
     s: [
       'A frequency map pairs each distinct value or character with the count of times it appears.',
-      'Building a frequency table over n elements takes O(n) average time using a hash map.',
+      'Building a frequency table over all elements takes linear average time using a hash map.',
       'Frequency maps power duplicate detection, mode calculation, anagram checks, and voting problems.',
     ],
   },
@@ -234,8 +234,8 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Binary Search Tree',
     s: [
       'A binary search tree orders keys so every left subtree holds smaller values and every right subtree holds larger values.',
-      'Each comparison discards one entire subtree, giving O(log n) search time when the tree remains balanced.',
-      'However, inserting already sorted keys into an unbalanced BST produces a skewed chain with O(n) worst-case time.',
+      'Each comparison discards one entire subtree, giving logarithmic search time when the tree remains balanced.',
+      'However, inserting already sorted keys into an unbalanced BST produces a skewed chain with linear worst-case time.',
       'An inorder traversal visits all stored keys in strictly sorted ascending order.',
     ],
   },
@@ -256,7 +256,7 @@ export const MEDIUM_DSA_CONCEPTS = [
       'An AVL tree is a self-balancing binary search tree whose node balance factors remain within minus one to plus one.',
       'After insertions or deletions disturb balance, single or double rotations restore logarithmic height immediately.',
       'Left, right, left-right, and right-left rotations preserve the BST ordering invariant.',
-      'Strict balancing guarantees O(log n) worst-case search, insertion, and deletion operations.',
+      'Strict balancing guarantees logarithmic worst-case search, insertion, and deletion operations.',
     ],
   },
   {
@@ -264,7 +264,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Trie (Prefix Tree)',
     s: [
       'A trie is a rooted tree that stores strings character by character along shared prefix paths.',
-      'Lookup and insertion scale with word length O(L) rather than total number of stored words.',
+      'Lookup and insertion scale linearly with word length rather than the total number of stored words.',
       'Tries power search autocomplete, spell checking, and IP longest-prefix routing tables efficiently.',
     ],
   },
@@ -282,9 +282,9 @@ export const MEDIUM_DSA_CONCEPTS = [
     topic: 'heaps',
     subtopic: 'Heapify and Sift Operations',
     s: [
-      'Insertion appends an element at the end and runs sift-up until the heap property holds in O(log n) time.',
-      'Extracting the root swaps in the last element and executes sift-down to restore order in O(log n) time.',
-      'Floyd’s bottom-up build-heap algorithm transforms an unsorted array into a valid heap in O(n) time.',
+      'Insertion appends an element at the end and runs sift-up until the heap property holds in logarithmic time.',
+      'Extracting the root swaps in the last element and executes sift-down to restore order in logarithmic time.',
+      'Floyd\'s bottom-up build-heap algorithm transforms an unsorted array into a valid heap in linear time.',
     ],
   },
   {
@@ -292,8 +292,8 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Priority Queue',
     s: [
       'A priority queue dequeues elements by priority key rather than strictly by arrival timestamp.',
-      'Implementing a priority queue with a binary heap yields O(1) peek and O(log n) push and pop.',
-      'Dijkstra’s shortest path algorithm and operating system task schedulers depend heavily on priority queues.',
+      'Implementing a priority queue with a binary heap yields constant-time peek and logarithmic push and pop.',
+      'Dijkstra\'s shortest path algorithm and operating system task schedulers depend heavily on priority queues.',
     ],
   },
   {
@@ -310,8 +310,8 @@ export const MEDIUM_DSA_CONCEPTS = [
     topic: 'graphs',
     subtopic: 'Adjacency Matrix vs List',
     s: [
-      'An adjacency matrix uses a V by V grid granting O(1) edge checks at the cost of O(V^2) memory.',
-      'An adjacency list stores each vertex’s actual neighbors using O(V + E) memory, ideal for sparse graphs.',
+      'An adjacency matrix uses a square grid granting constant-time edge checks at the cost of quadratic vertex memory.',
+      'An adjacency list stores each vertex\'s actual neighbors using memory proportional to vertices and edges, ideal for sparse graphs.',
       'Dense graphs favor matrices for quick lookup, whereas real-world road and social networks favor lists.',
     ],
   },
@@ -322,7 +322,7 @@ export const MEDIUM_DSA_CONCEPTS = [
       'Breadth-first search explores a graph level by level outward from a starting vertex using a queue.',
       'Marking vertices visited upon enqueue prevents reprocessing nodes and avoids infinite loops on cycles.',
       'BFS discovers shortest paths measured by edge count inside any unweighted graph.',
-      'Using an adjacency list, BFS runs in O(V + E) time and O(V) auxiliary space.',
+      'Using an adjacency list, BFS runs in linear time relative to vertices and edges and uses space linear in vertices.',
     ],
   },
   {
@@ -330,7 +330,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Depth-First Search',
     s: [
       'Depth-first search dives as deep as possible along each branch before backtracking to explore siblings.',
-      'It executes using either recursion or an explicit stack and completes in O(V + E) time on adjacency lists.',
+      'It executes using either recursion or an explicit stack and completes in linear time relative to vertices and edges on adjacency lists.',
       'DFS detects cycles, locates connected components, and generates topological orderings.',
     ],
   },
@@ -339,7 +339,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Topological Sorting',
     s: [
       'Topological sorting orders vertices of a directed acyclic graph so every directed edge points forward.',
-      'Kahn’s algorithm tracks in-degrees and repeatedly dequeues vertices with zero remaining prerequisites.',
+      'Kahn\'s algorithm tracks in-degrees and repeatedly dequeues vertices with zero remaining prerequisites.',
       'If fewer than V vertices emerge from sorting, the graph necessarily contains a directed cycle.',
     ],
   },
@@ -348,7 +348,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Bipartite Graph',
     s: [
       'A bipartite graph partitions its vertices into two disjoint sets so every edge crosses between sets.',
-      'BFS or DFS two-coloring checks bipartiteness in O(V + E) time by confirming no edge links matching colors.',
+      'BFS or DFS two-coloring checks bipartiteness in linear time relative to vertices and edges by confirming no edge links matching colors.',
       'Equivalently, a graph is bipartite if and only if it contains no odd-length cycle.',
     ],
   },
@@ -358,7 +358,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     s: [
       'Lower bound returns the first index whose value is greater than or equal to the target in a sorted array.',
       'Upper bound returns the first index whose value is strictly greater than the target.',
-      'Both variants run in O(log n) time and count duplicate occurrences cleanly via index subtraction.',
+      'Both variants run in logarithmic time and count duplicate occurrences cleanly via index subtraction.',
     ],
   },
   {
@@ -375,8 +375,8 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Jump and Interpolation Search',
     s: [
       'Jump search advances across sorted blocks of size square-root n before scanning linearly inside the matching block.',
-      'Interpolation search estimates the likely probe position linearly from key values, averaging O(log log n) on uniform data.',
-      'Non-uniform skewed data can degrade interpolation search to O(n) worst-case time.',
+      'Interpolation search estimates the likely probe position linearly from key values, averaging doubly logarithmic time on uniform data.',
+      'Non-uniform skewed data can degrade interpolation search to linear worst-case time.',
     ],
   },
   {
@@ -384,9 +384,9 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Merge Sort',
     s: [
       'Merge sort uses divide and conquer to split an array recursively in half, sort each half, and merge them.',
-      'Merging two sorted slices linearly produces a guaranteed O(n log n) best, average, and worst-case runtime.',
+      'Merging two sorted slices linearly produces a guaranteed linearithmic best, average, and worst-case runtime.',
       'Merge sort is stable and excels on linked lists and external disk sorting of massive files.',
-      'Standard array-based merge sort requires O(n) auxiliary temporary space during merging.',
+      'Standard array-based merge sort requires linear auxiliary temporary space during merging.',
     ],
   },
   {
@@ -394,8 +394,8 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Quick Sort',
     s: [
       'Quick sort selects a pivot element and partitions smaller values left and larger values right before recursing.',
-      'Balanced partitions yield O(n log n) average-case performance with strong cache locality and in-place swaps.',
-      'Poor pivots on already sorted inputs can trigger O(n^2) worst-case time unless randomized or median-of-three pivots are chosen.',
+      'Balanced partitions yield linearithmic average-case performance with strong cache locality and in-place swaps.',
+      'Poor pivots on already sorted inputs can trigger quadratic worst-case time unless randomized or median-of-three pivots are chosen.',
       'Quick sort is typically unstable in standard in-place partitioning implementations.',
     ],
   },
@@ -404,7 +404,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Heap Sort',
     s: [
       'Heap sort builds a max-heap from the input array and repeatedly extracts the largest item to the unsorted suffix.',
-      'It guarantees O(n log n) time complexity in best, average, and worst cases while using only O(1) extra space.',
+      'It guarantees linearithmic time complexity in best, average, and worst cases while using only constant extra space.',
       'Because heap access patterns jump across indices, heap sort exhibits weaker cache locality than quick sort.',
     ],
   },
@@ -412,9 +412,9 @@ export const MEDIUM_DSA_CONCEPTS = [
     topic: 'sorting',
     subtopic: 'Counting and Radix Sort',
     s: [
-      'Counting sort bypasses comparisons by tallying key occurrences across a bounded integer range k in O(n + k) time.',
+      'Counting sort bypasses comparisons by tallying key occurrences across a bounded integer range in time linear in items plus key range.',
       'Radix sort applies a stable digit-by-digit sort from least significant to most significant digit across integers or strings.',
-      'Non-comparison sorts break the O(n log n) lower bound when key lengths or ranges stay small relative to n.',
+      'Non-comparison sorts break the linearithmic lower bound when key lengths or ranges stay small relative to input size.',
     ],
   },
   {
@@ -449,8 +449,8 @@ export const MEDIUM_DSA_CONCEPTS = [
     topic: 'dynamic-programming',
     subtopic: 'Coin Change and Fibonacci',
     s: [
-      'Naive recursive Fibonacci recomputes identical terms exponentially, whereas DP reduces it to O(n) time.',
-      'Rolling two previous variables further compresses Fibonacci space complexity down to O(1).',
+      'Naive recursive Fibonacci recomputes identical terms exponentially, whereas dynamic programming reduces it to linear time.',
+      'Rolling two previous variables further compresses Fibonacci space complexity down to constant space.',
       'Minimum coin change computes optimal counts bottom-up across every target amount up to the goal sum.',
     ],
   },
@@ -460,7 +460,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     s: [
       'A greedy algorithm selects the locally best option at each step hoping to build a globally optimal solution.',
       'Greedy methods succeed only when problems satisfy both the greedy choice property and optimal substructure.',
-      'Activity selection sorts intervals by finish time and picks non-overlapping meetings greedily in O(n log n) time.',
+      'Activity selection sorts intervals by finish time and picks non-overlapping meetings greedily in linearithmic time.',
       'Exchange arguments formally prove that swapping a greedy choice cannot improve an optimal schedule.',
     ],
   },
@@ -469,7 +469,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Fractional Knapsack',
     s: [
       'Fractional knapsack allows taking partial items, enabling an optimal greedy fill ordered by value-to-weight ratio.',
-      'By contrast, the 0/1 knapsack requires whole items and fails greedy strategies, demanding dynamic programming.',
+      'By contrast, the zero-one knapsack requires whole items and fails greedy strategies, demanding dynamic programming.',
     ],
   },
   {
@@ -486,7 +486,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Amortized Analysis',
     s: [
       'Amortized analysis averages the cost of a sequence of operations to reflect realistic long-run performance.',
-      'Occasional O(n) dynamic array resizes average cleanly across many O(1) appends to yield O(1) amortized time.',
+      'Occasional linear dynamic array resizes average cleanly across many constant-time appends to yield constant amortized time.',
       'This contrasts with worst-case single-operation bounds that judge every operation by its rarest spike.',
     ],
   },
@@ -495,8 +495,8 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Bitwise Operators',
     s: [
       'Bitwise AND, OR, XOR, and NOT manipulate individual binary bits inside integers directly in hardware.',
-      'XOR cancels identical pairs because x XOR x equals zero, allowing unpaired-element scans in O(1) space.',
-      'Checking whether a positive integer is a power of two tests whether n AND (n minus one) equals zero.',
+      'Exclusive OR cancels identical pairs to zero, allowing unpaired-element scans in constant space.',
+      'Checking whether a positive integer is a power of two tests whether combining the number with one less using bitwise AND equals zero.',
     ],
   },
   {
@@ -505,7 +505,7 @@ export const MEDIUM_DSA_CONCEPTS = [
     s: [
       'Shifting an integer left by k positions multiplies by two to the k, while shifting right divides by powers of two.',
       'Bit masks isolate, set, clear, or toggle targeted flags packed densely inside a single machine word.',
-      'Brian Kernighan’s algorithm clears the lowest set bit repeatedly to count ones in steps proportional to set bits.',
+      'Brian Kernighan\'s algorithm clears the lowest set bit repeatedly to count ones in steps proportional to set bits.',
     ],
   },
   {
@@ -513,8 +513,8 @@ export const MEDIUM_DSA_CONCEPTS = [
     subtopic: 'Naive String Matching',
     s: [
       'Naive pattern matching slides a pattern of length m across text of length n comparing characters one offset at a time.',
-      'Its worst-case complexity reaches O(n times m) when long repeated prefixes mismatch near the final character.',
-      'Algorithms such as KMP and Z eliminate redundant re-comparisons to achieve linear O(n + m) matching.',
+      'Its worst-case complexity is proportional to text length times pattern length when long repeated prefixes mismatch near the end.',
+      'Algorithms such as KMP and the Z algorithm eliminate redundant re-comparisons to achieve linear matching proportional to text plus pattern length.',
     ],
   },
 ];

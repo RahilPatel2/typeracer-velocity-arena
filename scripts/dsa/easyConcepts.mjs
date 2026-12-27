@@ -1,4 +1,4 @@
-// Easy DSA Concepts — Fundamentals, Arrays, Strings, Linked Lists, Stacks, Queues,
+// Easy DSA Concepts - Fundamentals, Arrays, Strings, Linked Lists, Stacks, Queues,
 // Basic Trees, Basic Searching, Basic Sorting, Basic Complexity, Basic Operations.
 // Every sentence is declarative, textbook-accurate, and free of questions or headings.
 
@@ -142,7 +142,7 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'Indexing locates an element directly using its integer position inside an ordered collection.',
       'Most programming languages use zero-based indexing, so the first element sits at position zero.',
-      'Direct index calculation allows arrays to access any element in O(1) constant time.',
+      'Direct index calculation allows arrays to access any element in constant time.',
     ],
   },
   {
@@ -171,7 +171,7 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'Iteration repeats a block of instructions using loop constructs such as for or while loops.',
       'Iterative algorithms keep state inside explicit variables without adding recursive call stack frames.',
-      'For simple linear scans, iteration generally consumes O(1) auxiliary space.',
+      'For simple linear scans, iteration generally consumes constant auxiliary space.',
     ],
   },
   {
@@ -199,8 +199,8 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'An array is a linear data structure that stores elements of the same type in contiguous memory locations.',
       'Each element is identified by an integer index representing its offset from the beginning of the array.',
-      'Because memory addresses can be computed directly from an index, element lookup runs in O(1) constant time.',
-      'Inserting or deleting in the middle requires shifting neighboring elements, which takes O(n) time.',
+      'Because memory addresses can be computed directly from an index, element lookup runs in constant time.',
+      'Inserting or deleting in the middle requires shifting neighboring elements, which takes linear time.',
       'Arrays form the building block for matrices, hash table buckets, and binary heaps.',
     ],
   },
@@ -210,7 +210,7 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'A one-dimensional array stores a single sequential row of elements accessed through one index.',
       'Storing daily temperatures or student test scores works naturally inside a one-dimensional array.',
-      'Scanning every entry from index zero to length minus one takes O(n) time.',
+      'Scanning every entry from index zero to length minus one takes linear time.',
     ],
   },
   {
@@ -228,7 +228,7 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'A static array keeps a fixed capacity chosen at creation, while a dynamic array resizes automatically when full.',
       'When a dynamic array runs out of room, it typically allocates a larger block such as double the capacity and copies elements over.',
-      'Although an individual resize costs O(n) time, appending at the end runs in O(1) amortized time.',
+      'Although an individual resize costs linear time, appending at the end runs in constant amortized time.',
       'Dynamic arrays combine fast random access with flexible runtime growth.',
     ],
   },
@@ -256,8 +256,8 @@ export const EASY_DSA_CONCEPTS = [
     subtopic: 'Array Reversal',
     s: [
       'Array reversal rearranges elements so the first item becomes last and the last becomes first.',
-      'Using two pointers starting at opposite ends swaps mirrored pairs inward in O(n) time.',
-      'Because swaps occur directly inside the existing array, reversal needs only O(1) auxiliary space.',
+      'Using two pointers starting at opposite ends swaps mirrored pairs inward in linear time.',
+      'Because swaps occur directly inside the existing array, reversal needs only constant auxiliary space.',
     ],
   },
   {
@@ -266,7 +266,7 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'Array rotation shifts elements cyclically to the left or right by a specified number of positions.',
       'Elements pushed past one boundary wrap back around to the opposite end of the array.',
-      'Reversing three array segments performs an in-place rotation in O(n) time and O(1) extra space.',
+      'Reversing three array segments performs an in-place rotation in linear time and constant extra space.',
     ],
   },
   {
@@ -300,7 +300,7 @@ export const EASY_DSA_CONCEPTS = [
     subtopic: 'String',
     s: [
       'A string is an ordered sequence of characters used to represent words, sentences, and text.',
-      'Characters inside a string can be inspected by index in O(1) time in most implementations.',
+      'Characters inside a string can be inspected by index in constant time in most implementations.',
       'Many languages treat strings as immutable, so concatenation creates a fresh character buffer.',
       'String processing underpins search engines, text editors, compilers, and network protocols.',
     ],
@@ -311,7 +311,7 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'A substring is a contiguous sequence of characters appearing inside a larger string.',
       'For example, the word race is a substring inside the word typeracer.',
-      'Extracting a slice of length k copies k characters and requires O(k) time and space.',
+      'Extracting a slice copies each character in the range and takes time and space proportional to slice length.',
     ],
   },
   {
@@ -320,7 +320,7 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'A palindrome is a string that reads identically forward and backward when compared symmetrically.',
       'Words such as level, radar, and civic are classic single-word palindromes.',
-      'Two pointers moving inward from both ends verify whether a string is a palindrome in O(n) time.',
+      'Two pointers moving inward from both ends verify whether a string is a palindrome in linear time.',
     ],
   },
   {
@@ -347,8 +347,8 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'A linked list is a linear data structure made up of nodes connected through pointers or references.',
       'Unlike arrays, nodes do not need to reside in contiguous memory locations.',
-      'Accessing the k-th element requires starting at the head and following links sequentially in O(n) time.',
-      'Inserting or removing a node at the head executes in O(1) constant time by updating one pointer.',
+      'Accessing a specific element requires starting at the head and following links sequentially in linear time.',
+      'Inserting or removing a node at the head executes in constant time by updating one pointer.',
       'Each node trades extra memory for its pointer in exchange for flexible dynamic sizing.',
     ],
   },
@@ -366,7 +366,7 @@ export const EASY_DSA_CONCEPTS = [
     subtopic: 'Head and Tail Pointer',
     s: [
       'The head pointer holds a reference to the first node in a linked list.',
-      'The tail pointer keeps a direct reference to the final node, enabling O(1) appending at the end.',
+      'The tail pointer keeps a direct reference to the final node, enabling constant-time appending at the end.',
       'When a list becomes empty, both head and tail pointers point to null.',
     ],
   },
@@ -377,7 +377,7 @@ export const EASY_DSA_CONCEPTS = [
       'A stack is a linear data structure that follows the Last In, First Out principle.',
       'The most recently added element is always the first element removed from the top.',
       'Core operations include push to insert, pop to remove, and peek to view the top element.',
-      'Push, pop, and peek all execute in O(1) constant time in standard implementations.',
+      'Push, pop, and peek all execute in constant time in standard implementations.',
       'Text editor undo histories and browser back buttons naturally use stack ordering.',
     ],
   },
@@ -406,7 +406,7 @@ export const EASY_DSA_CONCEPTS = [
       'A queue is a linear data structure that follows the First In, First Out principle.',
       'Elements join at the rear through enqueue and leave from the front through dequeue.',
       'Print job queues, checkout lines, and task schedulers model fair FIFO ordering.',
-      'Both enqueue and dequeue operate in O(1) time in a linked list or circular array queue.',
+      'Both enqueue and dequeue operate in constant time in a linked list or circular array queue.',
     ],
   },
   {
@@ -452,8 +452,8 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'Linear search inspects elements one by one from the start until the target is found or the end arrives.',
       'It requires no prior sorting and works on both arrays and linked lists.',
-      'Its best-case time is O(1) at index zero, while average and worst-case times are O(n).',
-      'Linear search uses O(1) auxiliary space because it tracks only a loop index.',
+      'Its best-case time is constant at index zero, while average and worst-case times are linear.',
+      'Linear search uses constant auxiliary space because it tracks only a loop index.',
     ],
   },
   {
@@ -462,7 +462,7 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'Binary search finds a target inside a sorted collection by repeatedly halving the active search interval.',
       'It compares the target against the middle element and discards whichever half cannot hold the value.',
-      'Halving the interval on every step gives binary search an O(log n) worst-case time complexity.',
+      'Halving the interval on every step gives binary search a logarithmic worst-case time complexity.',
       'If the input array is not sorted beforehand, binary search can miss values that actually exist.',
     ],
   },
@@ -481,8 +481,8 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'Bubble sort repeatedly compares adjacent elements and swaps any pair that stands out of order.',
       'After each complete pass, the largest remaining element settles into its final position at the end.',
-      'Although easy to learn, bubble sort takes O(n^2) time in the average and worst cases.',
-      'An early-exit flag allows an already sorted array to finish in O(n) best-case time.',
+      'Although easy to learn, bubble sort takes quadratic time in the average and worst cases.',
+      'An early-exit flag allows an already sorted array to finish in linear best-case time.',
     ],
   },
   {
@@ -491,7 +491,7 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'Selection sort repeatedly locates the smallest remaining item and swaps it into the next sorted slot.',
       'It performs at most n minus one swaps, which helps when write operations are unusually costly.',
-      'Because it scans the unsorted suffix on every pass, selection sort always runs in O(n^2) time.',
+      'Because it scans the unsorted suffix on every pass, selection sort always runs in quadratic time.',
     ],
   },
   {
@@ -500,15 +500,15 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'Insertion sort builds a sorted prefix one item at a time by shifting larger items rightward.',
       'It performs exceptionally well on tiny arrays and datasets that are already nearly sorted.',
-      'Its worst-case complexity is O(n^2), while its best-case complexity on sorted data is O(n).',
-      'Insertion sort is stable, in place, and needs only O(1) extra memory.',
+      'Its worst-case complexity is quadratic, while its best-case complexity on sorted data is linear.',
+      'Insertion sort is stable, in place, and needs only constant extra memory.',
     ],
   },
   {
     topic: 'complexity',
     subtopic: 'Time Complexity',
     s: [
-      'Time complexity describes how an algorithm’s step count grows relative to the size of its input.',
+      'Time complexity describes how an algorithm\'s step count grows relative to the size of its input.',
       'Analyzing growth rates lets engineers compare algorithms independently of specific hardware speeds.',
       'Big O notation expresses an upper bound describing how runtime scales for large inputs.',
     ],
@@ -519,25 +519,25 @@ export const EASY_DSA_CONCEPTS = [
     s: [
       'Space complexity measures the total memory an algorithm needs as a function of input size.',
       'Auxiliary space counts only the extra temporary memory allocated beyond the input itself.',
-      'Constant O(1) auxiliary space means memory usage stays flat even as input grows huge.',
+      'Constant auxiliary space means memory usage stays flat even as input grows huge.',
     ],
   },
   {
     topic: 'complexity',
     subtopic: 'Constant and Linear Time',
     s: [
-      'Constant time O(1) means an operation finishes in roughly the same steps regardless of input size.',
-      'Linear time O(n) means work grows proportionally as more elements are added to the input.',
-      'Reading an array element by index is O(1), while scanning the entire array takes O(n) time.',
+      'Constant time means an operation finishes in roughly the same steps regardless of input size.',
+      'Linear time means work grows proportionally as more elements are added to the input.',
+      'Reading an array element by index takes constant time, while scanning the entire array takes linear time.',
     ],
   },
   {
     topic: 'complexity',
     subtopic: 'Quadratic Time',
     s: [
-      'Quadratic time O(n^2) typically appears when an algorithm compares every pair of items using nested loops.',
+      'Quadratic time typically appears when an algorithm compares every pair of items using nested loops.',
       'Doubling the input size roughly quadruples the execution steps of a quadratic algorithm.',
-      'Simple sorts like bubble, selection, and insertion sort exhibit O(n^2) worst-case runtime.',
+      'Simple sorts like bubble, selection, and insertion sort exhibit quadratic worst-case runtime.',
     ],
   },
   {
