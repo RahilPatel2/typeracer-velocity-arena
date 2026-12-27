@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Navbar } from './components/Navbar';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Dashboard } from './components/Dashboard';
 import { VelocityRaceArena } from './components/VelocityRaceArena';
 import { UniversalRacePage } from './components/UniversalRacePage';
@@ -29,6 +30,21 @@ import type {
   UniversalRaceMode,
 } from './types';
 
+const VIEW_TITLES: Record<PageView, string> = {
+  home: 'Dashboard',
+  'race-arena': 'Race Arena',
+  'custom-typing': 'Universal Race',
+  test: 'Paragraph Speed Test',
+  'single-word': 'Single-Word Test',
+  'letter-reflex': 'Letter Reflex',
+  race: 'Typing Race',
+  'single-word-race': 'Single-Word Race',
+  bots: 'Race vs Bots',
+  private: 'Private Rooms',
+  analytics: 'Analytics',
+  garage: 'Garage',
+};
+
 function readInitialInviteCode(): string | null {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
@@ -56,6 +72,11 @@ export const App: React.FC = () => {
     soundEngine.configure(settings.soundEnabled, settings.typingSoundEnabled);
     saveSettings(settings);
   }, [settings]);
+
+  useEffect(() => {
+    const label = VIEW_TITLES[activeView] || 'Velocity Arena';
+    document.title = `${label} · TypeRacer`;
+  }, [activeView]);
 
   const handleUpdateSettings = useCallback((partial: Partial<PlayerSettings>) => {
     setSettings((prev) => ({
@@ -100,6 +121,12 @@ export const App: React.FC = () => {
 
   return (
     <div className="carbon-bg min-h-screen flex flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[#00e5ff] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#08090c]"
+      >
+        Skip to main content
+      </a>
       <Navbar
         activeView={activeView}
         onNavigate={(v) => navigate(v)}
@@ -107,7 +134,8 @@ export const App: React.FC = () => {
         onUpdateSettings={handleUpdateSettings}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <ErrorBoundary resetKey={activeView} onReturnHome={() => navigate('home')}>
         <AnimatePresence mode="wait">
           <motion.div
             key={activeView}
@@ -241,6 +269,7 @@ export const App: React.FC = () => {
             )}
           </motion.div>
         </AnimatePresence>
+        </ErrorBoundary>
       </main>
 
       <footer className="mt-12 border-t border-white/[0.05] py-5 text-center text-[11px] font-mono-telemetry text-zinc-600">
