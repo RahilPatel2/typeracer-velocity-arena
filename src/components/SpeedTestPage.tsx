@@ -18,8 +18,8 @@ import { WpmChart } from './WpmChart';
 import { ModeTogglePill } from './ModeTogglePill';
 import { generateParagraphEntry, generateTestText } from '../data/texts';
 import {
-  checkPrivateStoryAvailable,
   fetchPrivateStoryParagraph,
+  markPrivateStoryCompleted,
 } from '../utils/privateStoryClient';
 import { CATEGORY_MAP } from '../content/paragraphCategories';
 import { paragraphHistoryManager } from '../content/paragraphHistoryManager';
@@ -78,7 +78,6 @@ export const SpeedTestPage: React.FC<SpeedTestPageProps> = ({
   const [timeLeftMs, setTimeLeftMs] = useState<number>(30000);
   const [samples, setSamples] = useState<WpmSample[]>([]);
   const [isNewRecord, setIsNewRecord] = useState(false);
-  const [featuredLabel, setFeaturedLabel] = useState<string | null>(null);
 
   const startTimeRef = useRef<number>(0);
   const keystrokesRef = useRef({ total: 0, correct: 0, errorsThisSec: 0 });
@@ -86,21 +85,21 @@ export const SpeedTestPage: React.FC<SpeedTestPageProps> = ({
   const textRef = useRef(text);
   const lastSampleSecRef = useRef(0);
   const savedRef = useRef(false);
+  const activePrivateStoryIdRef = useRef<string | null>(null);
+  const requestSeqRef = useRef(0);
 
   typedRef.current = typed;
   textRef.current = text;
 
-  // Check once on mount for an authorized personalized paragraph without interrupting typing
+  // Priority check on mount: load the authorized paragraph naturally as the very first passage
   useEffect(() => {
     if (textMode !== 'paragraph') return;
     let cancelled = false;
+    const reqId = ++requestSeqRef.current;
     (async () => {
-      const statusInfo = await checkPrivateStoryAvailable();
-      if (cancelled || !statusInfo) return;
-      setFeaturedLabel(statusInfo.label || 'Featured Passage');
-
       const privateEntry = await fetchPrivateStoryParagraph(paragraphLines, 'practice');
-      if (cancelled || !privateEntry || typedRef.current.length > 0) return;
+      if (cancelled || reqId !== requestSeqRef.current || !privateEntry || typedRef.current.length > 0) return;
+      activePrivateStoryIdRef.current = privateEntry.id;
       setExhaustedMsg(null);
       setText(privateEntry.text);
       textRef.current = privateEntry.text;
@@ -116,30 +115,6 @@ export const SpeedTestPage: React.FC<SpeedTestPageProps> = ({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const loadFeaturedPassage = useCallback(async () => {
-    const privateEntry = await fetchPrivateStoryParagraph(paragraphLines, 'practice', {
-      select: true,
-    });
-    if (!privateEntry) return;
-    setExhaustedMsg(null);
-    setText(privateEntry.text);
-    textRef.current = privateEntry.text;
-    setTyped('');
-    typedRef.current = '';
-    setStatus('idle');
-    setTimeLeftMs(durationSec * 1000);
-    setSamples([]);
-    setIsNewRecord(false);
-    keystrokesRef.current = { total: 0, correct: 0, errorsThisSec: 0 };
-    lastSampleSecRef.current = 0;
-    savedRef.current = false;
-    setPassageMeta({
-      category: privateEntry.category,
-      difficulty: privateEntry.difficulty,
-      kind: privateEntry.kind,
-    });
-  }, [paragraphLines, durationSec]);
-
   const resetTest = useCallback(
     (
       nextDuration = durationSec,
@@ -149,22 +124,27 @@ export const SpeedTestPage: React.FC<SpeedTestPageProps> = ({
       nextDiff = textDifficulty
     ) => {
       let newText = '';
+      const reqId = ++requestSeqRef.current;
+      activePrivateStoryIdRef.current = null;
       if (nextMode === 'paragraph') {
         const entry = generateParagraphEntry(nextLines, nextDiff, nextContent, 'all', 'practice');
         if (entry.exhausted) {
           setExhaustedMsg(entry.message || 'All unique unused paragraphs for this difficulty have been played.');
-          return;
+        } else {
+          setExhaustedMsg(null);
+          newText = entry.text;
+          setPassageMeta({
+            category: entry.category,
+            difficulty: entry.difficulty,
+            kind: entry.kind,
+            remainingUnusedLines: entry.remainingUnusedLines,
+          });
         }
-        setExhaustedMsg(null);
-        newText = entry.text;
-        setPassageMeta({
-          category: entry.category,
-          difficulty: entry.difficulty,
-          kind: entry.kind,
-          remainingUnusedLines: entry.remainingUnusedLines,
-        });
+        // Always check priority sequence so category/difficulty/length changes cannot bypass it
         void fetchPrivateStoryParagraph(nextLines, 'practice').then((privateEntry) => {
-          if (!privateEntry || typedRef.current.length > 0) return;
+          if (reqId !== requestSeqRef.current || !privateEntry || typedRef.current.length > 0) return;
+          activePrivateStoryIdRef.current = privateEntry.id;
+          setExhaustedMsg(null);
           setText(privateEntry.text);
           textRef.current = privateEntry.text;
           setPassageMeta({
@@ -229,6 +209,17 @@ export const SpeedTestPage: React.FC<SpeedTestPageProps> = ({
       const beatBest = metrics.wpm > bestWpm && metrics.wpm > 0;
       setIsNewRecord(beatBest);
       soundEngine.playFinish(beatBest);
+
+      // Advance the 3-completion personalized sequence ONLY on genuine full passage completion
+      const completedFullPassage =
+        textMode === 'paragraph' &&
+        textRef.current.length > 0 &&
+        typedRef.current.length >= textRef.current.length;
+      if (completedFullPassage && activePrivateStoryIdRef.current) {
+        const completedId = activePrivateStoryIdRef.current;
+        activePrivateStoryIdRef.current = null;
+        void markPrivateStoryCompleted(completedId);
+      }
 
       onSaveRecord({
         id: `test-${Date.now()}`,
@@ -530,24 +521,13 @@ export const SpeedTestPage: React.FC<SpeedTestPageProps> = ({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {featuredLabel && (
-                <button
-                  type="button"
-                  onClick={() => void loadFeaturedPassage()}
-                  className="rounded-lg border border-[#00e5ff]/35 bg-[#00e5ff]/10 px-2.5 py-1 text-[11px] font-semibold text-[#00e5ff] transition hover:bg-[#00e5ff]/20"
-                >
-                  {featuredLabel}
-                </button>
-              )}
-              <span className="font-mono-telemetry text-[10px] text-zinc-500">
-                {(CATEGORY_MAP as Record<string, { label: string }>)[passageMeta.category]?.label || passageMeta.category} ·{' '}
-                {passageMeta.difficulty}
-                {passageMeta.remainingUnusedLines !== undefined
-                  ? ` · ${passageMeta.remainingUnusedLines} fresh passages left`
-                  : ` · ${libSummary.totalEntries} DSA passages`}
-              </span>
-            </div>
+            <span className="font-mono-telemetry text-[10px] text-zinc-500">
+              {(CATEGORY_MAP as Record<string, { label: string }>)[passageMeta.category]?.label || passageMeta.category} ·{' '}
+              {passageMeta.difficulty}
+              {passageMeta.remainingUnusedLines !== undefined
+                ? ` · ${passageMeta.remainingUnusedLines} fresh passages left`
+                : ` · ${libSummary.totalEntries} DSA passages`}
+            </span>
           </div>
           {exhaustedMsg && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3.5 py-2 text-xs text-amber-200">

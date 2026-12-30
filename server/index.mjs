@@ -460,6 +460,7 @@ app.delete('/api/auth/account', authHandlers.deleteAccount);
 app.get('/api/private/story/status', privateStoryHandlers.getStatus);
 app.get('/api/private/story', privateStoryHandlers.getStory);
 app.get('/api/private/story/:id', privateStoryHandlers.getStory);
+app.post('/api/private/story/complete', privateStoryHandlers.recordCompletion);
 app.post('/api/private/story/unlock', unlockRateLimiter, privateStoryHandlers.unlockWithInvite);
 
 app.get('/api/rooms/:code/exists', (req, res) => {

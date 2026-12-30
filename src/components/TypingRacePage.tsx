@@ -17,10 +17,7 @@ import { RaceLeaderboard } from './RaceLeaderboard';
 import { LiveRankingsPanel } from './LiveRankingsPanel';
 import { CarSvg } from './CarSvg';
 import { generateRaceText } from '../data/texts';
-import {
-  checkPrivateStoryAvailable,
-  fetchPrivateStoryParagraph,
-} from '../utils/privateStoryClient';
+import { fetchPrivateStoryParagraph } from '../utils/privateStoryClient';
 import type { ContentTypeFilter, ParagraphDifficulty } from '../content/paragraphLibrary';
 import {
   BOT_DIFFICULTIES,
@@ -86,18 +83,6 @@ export const TypingRacePage: React.FC<TypingRacePageProps> = ({
   const [racers, setRacers] = useState<RacerState[]>([]);
   const [raceEvent, setRaceEvent] = useState<RaceEventNotification | null>(null);
   const [playerFinishedState, setPlayerFinishedState] = useState(false);
-  const [featuredLabel, setFeaturedLabel] = useState<string | null>(null);
-  const [useFeaturedPassage, setUseFeaturedPassage] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    void checkPrivateStoryAvailable().then((info) => {
-      if (!cancelled && info) setFeaturedLabel(info.label || 'Featured Passage');
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const botsRef = useRef<BotSimProfile[]>([]);
   const eventTrackerRef = useRef(new RaceEventTracker());
@@ -186,9 +171,7 @@ export const TypingRacePage: React.FC<TypingRacePageProps> = ({
     let newText = generateRaceText(textMode, textLength, undefined, textDifficulty, contentType);
     if (textMode === 'paragraph') {
       const targetLines = textLength === 'short' ? 3 : textLength === 'long' ? 8 : 5;
-      const privateEntry = await fetchPrivateStoryParagraph(targetLines, 'race', {
-        select: useFeaturedPassage,
-      });
+      const privateEntry = await fetchPrivateStoryParagraph(targetLines, 'race');
       if (privateEntry) newText = privateEntry.text;
     }
     setText(newText);
@@ -214,7 +197,7 @@ export const TypingRacePage: React.FC<TypingRacePageProps> = ({
     setRacers(buildInitialRacers(activeBots));
     setCountdownValue(3);
     setPhase('countdown');
-  }, [textMode, textLength, textDifficulty, contentType, mode, botCount, difficulty, useFeaturedPassage, buildInitialRacers]);
+  }, [textMode, textLength, textDifficulty, contentType, mode, botCount, difficulty, buildInitialRacers]);
 
   // Countdown sequence: 3 -> 2 -> 1 -> GO!
   useEffect(() => {
@@ -560,32 +543,16 @@ export const TypingRacePage: React.FC<TypingRacePageProps> = ({
                   <div className="mb-2 text-[11px] font-mono-telemetry uppercase tracking-wider text-zinc-500">
                     Content Type
                   </div>
-                  <div className={`grid gap-1.5 ${featuredLabel ? 'grid-cols-3' : 'grid-cols-2'}`}>
-                    {featuredLabel && (
-                      <button
-                        type="button"
-                        onClick={() => setUseFeaturedPassage((v) => !v)}
-                        className={`rounded-xl border py-2 text-xs font-semibold transition ${
-                          useFeaturedPassage
-                            ? 'border-[#00e5ff]/55 bg-[#00e5ff]/15 text-[#00e5ff]'
-                            : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-zinc-200'
-                        }`}
-                      >
-                        {featuredLabel}
-                      </button>
-                    )}
+                  <div className="grid grid-cols-2 gap-1.5">
                     {([
                       { id: 'mixed', label: 'All DSA' },
                       { id: 'paragraph', label: 'Definitions' },
                     ] as const).map((c) => (
                       <button
                         key={c.id}
-                        onClick={() => {
-                          setUseFeaturedPassage(false);
-                          setContentType(c.id);
-                        }}
+                        onClick={() => setContentType(c.id)}
                         className={`rounded-xl border py-2 text-xs font-semibold transition ${
-                          !useFeaturedPassage && contentType === c.id
+                          contentType === c.id
                             ? 'border-[#00e5ff]/55 bg-[#00e5ff]/12 text-[#00e5ff]'
                             : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white'
                         }`}

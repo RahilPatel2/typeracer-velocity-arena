@@ -70,6 +70,7 @@ export function createDatabase(dbPath) {
       last_served_at INTEGER,
       seen_count INTEGER NOT NULL DEFAULT 0,
       request_count INTEGER NOT NULL DEFAULT 0,
+      completed_count INTEGER NOT NULL DEFAULT 0,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
@@ -103,13 +104,21 @@ export function createDatabase(dbPath) {
         last_served_at INTEGER,
         seen_count INTEGER NOT NULL DEFAULT 0,
         request_count INTEGER NOT NULL DEFAULT 0,
+        completed_count INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       );
-      INSERT INTO private_story_access_new SELECT user_id, source, granted_at, first_seen_at, last_served_at, seen_count, request_count FROM private_story_access;
+      INSERT INTO private_story_access_new (user_id, source, granted_at, first_seen_at, last_served_at, seen_count, request_count, completed_count)
+      SELECT user_id, source, granted_at, first_seen_at, last_served_at, seen_count, request_count, 0 FROM private_story_access;
       DROP TABLE private_story_access;
       ALTER TABLE private_story_access_new RENAME TO private_story_access;
       COMMIT;
     `);
+  }
+
+  // Ensure completed_count column exists on already-migrated databases
+  const accessCols = db.prepare('PRAGMA table_info(private_story_access)').all().map((c) => c.name);
+  if (!accessCols.includes('completed_count')) {
+    db.exec('ALTER TABLE private_story_access ADD COLUMN completed_count INTEGER NOT NULL DEFAULT 0;');
   }
 
   const statements = {
@@ -171,8 +180,8 @@ export function createDatabase(dbPath) {
 
     findPrivateStoryAccess: db.prepare('SELECT * FROM private_story_access WHERE user_id = ? LIMIT 1'),
     upsertPrivateStoryGrant: db.prepare(`
-      INSERT INTO private_story_access (user_id, source, granted_at, first_seen_at, last_served_at, seen_count, request_count)
-      VALUES (?, ?, ?, NULL, NULL, 0, 0)
+      INSERT INTO private_story_access (user_id, source, granted_at, first_seen_at, last_served_at, seen_count, request_count, completed_count)
+      VALUES (?, ?, ?, NULL, NULL, 0, 0, 0)
       ON CONFLICT(user_id) DO NOTHING
     `),
     deletePrivateStoryGrant: db.prepare('DELETE FROM private_story_access WHERE user_id = ?'),
@@ -186,6 +195,7 @@ export function createDatabase(dbPath) {
         u.account_status,
         a.source AS grant_source,
         a.seen_count AS grant_seen_count,
+        a.completed_count AS grant_completed_count,
         a.granted_at AS grant_granted_at
       FROM users u
       LEFT JOIN private_story_access a ON a.user_id = u.id
@@ -197,6 +207,11 @@ export function createDatabase(dbPath) {
     markPrivateStoryServed: db.prepare(`
       UPDATE private_story_access
       SET first_seen_at = ?, last_served_at = ?, seen_count = ?, request_count = ?
+      WHERE user_id = ?
+    `),
+    incrementPrivateStoryCompletion: db.prepare(`
+      UPDATE private_story_access
+      SET completed_count = MIN(3, completed_count + 1), last_served_at = ?
       WHERE user_id = ?
     `),
 
