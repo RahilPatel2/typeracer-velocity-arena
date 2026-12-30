@@ -12,6 +12,28 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
+// Load local .env file safely (without overriding existing process.env values)
+function loadDotEnv() {
+  const envPath = path.join(rootDir, '.env');
+  if (!fs.existsSync(envPath)) return;
+  const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIdx = line.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = line.slice(0, eqIdx).trim();
+    let val = line.slice(eqIdx + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (key && process.env[key] === undefined) {
+      process.env[key] = val;
+    }
+  }
+}
+loadDotEnv();
+
 const textPool = JSON.parse(fs.readFileSync(path.join(rootDir, 'src', 'data', 'textPool.json'), 'utf-8'));
 const paragraphPool = JSON.parse(fs.readFileSync(path.join(rootDir, 'src', 'data', 'dsaParagraphPool.json'), 'utf-8'));
 const wordLengths = JSON.parse(fs.readFileSync(path.join(rootDir, 'src', 'data', 'wordLengths.json'), 'utf-8'));
@@ -435,6 +457,7 @@ app.post('/api/auth/logout', authHandlers.logout);
 app.patch('/api/auth/profile', authHandlers.updateProfile);
 app.delete('/api/auth/account', authHandlers.deleteAccount);
 
+app.get('/api/private/story/status', privateStoryHandlers.getStatus);
 app.get('/api/private/story', privateStoryHandlers.getStory);
 app.get('/api/private/story/:id', privateStoryHandlers.getStory);
 app.post('/api/private/story/unlock', unlockRateLimiter, privateStoryHandlers.unlockWithInvite);
@@ -615,6 +638,12 @@ function leaveCurrentRoom(socket) {
 }
 
 io.on('connection', (socket) => {
+  // Attach verified session userId server-side ONLY (never broadcast in serializeRoom!)
+  const resolvedSocketAuth = authHandlers.resolveAuthenticatedSession({
+    headers: { cookie: socket.handshake.headers.cookie || '' },
+  });
+  const socketAuthUserId = resolvedSocketAuth?.user?.id || null;
+
   socket.on('room:create', ({ player, settings }) => {
     leaveCurrentRoom(socket);
 
@@ -652,6 +681,7 @@ io.on('connection', (socket) => {
       players: [
         {
           id: socket.id,
+          authUserId: socketAuthUserId,
           name: String(player?.name || 'Driver').trim().slice(0, 18) || 'Driver',
           car: sanitizeCar(player?.car),
           progress: 0,
@@ -698,6 +728,7 @@ io.on('connection', (socket) => {
 
     room.players.push({
       id: socket.id,
+      authUserId: socketAuthUserId,
       name: String(player?.name || 'Driver').trim().slice(0, 18) || 'Driver',
       car: sanitizeCar(player?.car),
       progress: 0,
@@ -765,12 +796,25 @@ io.on('connection', (socket) => {
     clearTimers(room);
     touchRoom(room);
     room.targetWords = getTargetWords(room.settings.durationSec);
-    room.text = generateRaceText(
-      room.settings.textMode,
-      room.settings.textLength,
-      room.settings.paragraphLines,
-      room.settings.paragraphDifficulty
-    );
+    const roomParagraphText =
+      room.settings.gameMode === 'paragraph' && room.settings.textMode === 'paragraph'
+        ? privateStoryHandlers.getAuthorizedParagraphForRoom(
+            room.players.map((p) => p.authUserId),
+            room.settings.paragraphLines
+          ) ||
+          generateRaceText(
+            room.settings.textMode,
+            room.settings.textLength,
+            room.settings.paragraphLines,
+            room.settings.paragraphDifficulty
+          )
+        : generateRaceText(
+            room.settings.textMode,
+            room.settings.textLength,
+            room.settings.paragraphLines,
+            room.settings.paragraphDifficulty
+          );
+    room.text = roomParagraphText;
     room.wordSequence = generateWordSequence(
       room.settings.wordLength,
       Math.max(300, room.targetWords + 80)

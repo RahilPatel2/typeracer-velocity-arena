@@ -64,7 +64,7 @@ export function createDatabase(dbPath) {
 
     CREATE TABLE IF NOT EXISTS private_story_access (
       user_id TEXT PRIMARY KEY,
-      source TEXT NOT NULL CHECK (source IN ('allowlist', 'invite')),
+      source TEXT NOT NULL CHECK (source IN ('allowlist', 'invite', 'owner')),
       granted_at INTEGER NOT NULL,
       first_seen_at INTEGER,
       last_served_at INTEGER,
@@ -72,7 +72,45 @@ export function createDatabase(dbPath) {
       request_count INTEGER NOT NULL DEFAULT 0,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS private_paragraphs (
+      id TEXT PRIMARY KEY,
+      category TEXT NOT NULL,
+      difficulty TEXT NOT NULL,
+      visibility TEXT NOT NULL DEFAULT 'private' CHECK (visibility IN ('private')),
+      text TEXT NOT NULL,
+      sentences_json TEXT NOT NULL,
+      recipient_names_json TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_private_paragraphs_visibility ON private_paragraphs(visibility);
   `);
+
+  // Migrate legacy CHECK constraint on private_story_access if an older DB only allowed ('allowlist', 'invite')
+  const accessTableSql = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'private_story_access'")
+    .get()?.sql;
+  if (typeof accessTableSql === 'string' && !accessTableSql.includes("'owner'")) {
+    db.exec(`
+      BEGIN TRANSACTION;
+      CREATE TABLE private_story_access_new (
+        user_id TEXT PRIMARY KEY,
+        source TEXT NOT NULL CHECK (source IN ('allowlist', 'invite', 'owner')),
+        granted_at INTEGER NOT NULL,
+        first_seen_at INTEGER,
+        last_served_at INTEGER,
+        seen_count INTEGER NOT NULL DEFAULT 0,
+        request_count INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      );
+      INSERT INTO private_story_access_new SELECT user_id, source, granted_at, first_seen_at, last_served_at, seen_count, request_count FROM private_story_access;
+      DROP TABLE private_story_access;
+      ALTER TABLE private_story_access_new RENAME TO private_story_access;
+      COMMIT;
+    `);
+  }
 
   const statements = {
     findUserByEmail: db.prepare('SELECT * FROM users WHERE normalized_email = ? LIMIT 1'),
@@ -137,6 +175,22 @@ export function createDatabase(dbPath) {
       VALUES (?, ?, ?, NULL, NULL, 0, 0)
       ON CONFLICT(user_id) DO NOTHING
     `),
+    deletePrivateStoryGrant: db.prepare('DELETE FROM private_story_access WHERE user_id = ?'),
+    listUsersWithStoryAccess: db.prepare(`
+      SELECT
+        u.id,
+        u.full_name,
+        u.normalized_name,
+        u.country_code,
+        u.email_verified,
+        u.account_status,
+        a.source AS grant_source,
+        a.seen_count AS grant_seen_count,
+        a.granted_at AS grant_granted_at
+      FROM users u
+      LEFT JOIN private_story_access a ON a.user_id = u.id
+      ORDER BY u.registered_at DESC
+    `),
     bumpPrivateStoryRequest: db.prepare(`
       UPDATE private_story_access SET request_count = ? WHERE user_id = ?
     `),
@@ -144,6 +198,20 @@ export function createDatabase(dbPath) {
       UPDATE private_story_access
       SET first_seen_at = ?, last_served_at = ?, seen_count = ?, request_count = ?
       WHERE user_id = ?
+    `),
+
+    findPrivateParagraphById: db.prepare('SELECT * FROM private_paragraphs WHERE id = ? LIMIT 1'),
+    upsertPrivateParagraph: db.prepare(`
+      INSERT INTO private_paragraphs (
+        id, category, difficulty, visibility, text, sentences_json, recipient_names_json, created_at, updated_at
+      ) VALUES (?, ?, ?, 'private', ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        category = excluded.category,
+        difficulty = excluded.difficulty,
+        text = excluded.text,
+        sentences_json = excluded.sentences_json,
+        recipient_names_json = excluded.recipient_names_json,
+        updated_at = excluded.updated_at
     `),
   };
 

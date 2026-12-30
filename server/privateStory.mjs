@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 
 /**
- * Private personalized story stored EXCLUSIVELY on the server.
+ * Private personalized story stored EXCLUSIVELY on the server & in SQLite `private_paragraphs`.
  * Never import this file from frontend code, never add it to public JSON libraries,
  * never include it in sitemaps, search indexes, or Socket.IO broadcasts to unauthorized users.
  */
@@ -24,17 +24,34 @@ export const PRIVATE_STORY_SENTENCES = [
 
 export const PRIVATE_STORY_FULL_TEXT = PRIVATE_STORY_SENTENCES.join(' ');
 
-const ALLOWED_NAME_VARIATIONS = new Set([
+export const ALLOWED_NAME_VARIATIONS = [
   'maitri',
   'maitree',
   'maitri dave',
   'maitree dave',
   'maitri pambhar',
   'maitree pambhar',
-]);
+];
 
-// How many normal paragraph requests between repeat appearances after the first view
+const ALLOWED_NAME_SET = new Set(ALLOWED_NAME_VARIATIONS);
+
+// After the first automatic appearance, only auto-select occasionally (still always explicitly selectable!)
 const REPEAT_COOLDOWN_REQUESTS = 5;
+
+export function seedPrivateParagraph(store) {
+  const now = Date.now();
+  store.statements.upsertPrivateParagraph.run(
+    PRIVATE_STORY_ID,
+    'fundamentals',
+    'easy',
+    PRIVATE_STORY_FULL_TEXT,
+    JSON.stringify(PRIVATE_STORY_SENTENCES),
+    JSON.stringify(ALLOWED_NAME_VARIATIONS),
+    now,
+    now
+  );
+  return store.statements.findPrivateParagraphById.get(PRIVATE_STORY_ID);
+}
 
 export function normalizeRecipientName(fullName) {
   return String(fullName ?? '')
@@ -47,9 +64,8 @@ export function normalizeRecipientName(fullName) {
 export function isMatchingRecipientName(fullName) {
   const norm = normalizeRecipientName(fullName);
   if (!norm) return false;
-  if (ALLOWED_NAME_VARIATIONS.has(norm)) return true;
+  if (ALLOWED_NAME_SET.has(norm)) return true;
 
-  // Handle first/last surname variations strictly for Maitri/Maitree with Dave/Pambhar
   const tokens = norm.split(' ');
   const first = tokens[0];
   const last = tokens[tokens.length - 1];
@@ -77,7 +93,6 @@ export function isEmailAllowlisted(user) {
   const normalizedEmail = String(user.email).trim().toLowerCase();
   if (!allowlist.has(normalizedEmail)) return false;
 
-  // When SMTP OTP verification is enforced in production, require verified email
   if (process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true' && !user.emailVerified) {
     return false;
   }
@@ -101,39 +116,25 @@ export function verifyInviteCode(rawCode) {
 }
 
 /**
- * Slices the story cleanly at complete sentence boundaries to match the requested
+ * Slices the stored story cleanly at complete sentence boundaries to match the requested
  * logical line count (1..10) without breaking words or sentences randomly.
  */
-export function slicePrivateStoryByLines(requestedLines = 4) {
+export function slicePrivateStoryByLines(requestedLines = 4, storedSentences = PRIVATE_STORY_SENTENCES) {
+  const sentences = Array.isArray(storedSentences) && storedSentences.length > 0
+    ? storedSentences
+    : PRIVATE_STORY_SENTENCES;
   const clamped = Math.max(1, Math.min(10, Math.round(Number(requestedLines) || 4)));
 
-  // Short selections keep a coherent opening or meaningful arc; longer selections include the full story.
   if (clamped >= 9) {
     return {
-      text: PRIVATE_STORY_FULL_TEXT,
+      text: sentences.join(' '),
       lineCount: clamped,
-      sentences: PRIVATE_STORY_SENTENCES,
+      sentences,
     };
   }
 
-  let selected;
-  if (clamped === 1) {
-    selected = PRIVATE_STORY_SENTENCES.slice(0, 2);
-  } else if (clamped === 2) {
-    selected = PRIVATE_STORY_SENTENCES.slice(0, 3);
-  } else if (clamped === 3) {
-    selected = PRIVATE_STORY_SENTENCES.slice(0, 5);
-  } else if (clamped === 4) {
-    selected = PRIVATE_STORY_SENTENCES.slice(0, 6);
-  } else if (clamped === 5) {
-    selected = PRIVATE_STORY_SENTENCES.slice(0, 7);
-  } else if (clamped === 6) {
-    selected = PRIVATE_STORY_SENTENCES.slice(0, 8);
-  } else if (clamped === 7) {
-    selected = PRIVATE_STORY_SENTENCES.slice(0, 9);
-  } else {
-    selected = PRIVATE_STORY_SENTENCES.slice(0, 10);
-  }
+  const countMap = { 1: 2, 2: 3, 3: 5, 4: 6, 5: 7, 6: 8, 7: 9, 8: 10 };
+  const selected = sentences.slice(0, Math.min(sentences.length, countMap[clamped] || 6));
 
   return {
     text: selected.join(' '),
@@ -142,21 +143,52 @@ export function slicePrivateStoryByLines(requestedLines = 4) {
   };
 }
 
+function logStoryDiagnostic(details) {
+  // Safe diagnostic log: NEVER logs email, phone, invite code, OTP, or session token.
+  if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+  console.log('[private-story]', JSON.stringify(details));
+}
+
 export function createPrivateStoryHandlers(store, authHandlers) {
   const { statements } = store;
 
-  function checkUserAuthorization(user) {
-    if (!user) return { authorized: false, source: null };
+  // Idempotently ensure the private story record exists in SQLite (no duplicates on restart)
+  seedPrivateParagraph(store);
 
-    // Defense in depth: name variation MUST match (case-insensitive)
+  function loadStoredStory() {
+    const row = statements.findPrivateParagraphById.get(PRIVATE_STORY_ID);
+    if (!row) return null;
+    try {
+      const sentences = JSON.parse(row.sentences_json);
+      return {
+        id: row.id,
+        category: row.category,
+        difficulty: row.difficulty,
+        text: row.text,
+        sentences: Array.isArray(sentences) ? sentences : PRIVATE_STORY_SENTENCES,
+      };
+    } catch {
+      return {
+        id: row.id,
+        category: row.category,
+        difficulty: row.difficulty,
+        text: row.text,
+        sentences: PRIVATE_STORY_SENTENCES,
+      };
+    }
+  }
+
+  function checkUserAuthorization(user) {
+    if (!user) return { authorized: false, source: null, reason: 'no_user' };
+
+    const normalizedName = normalizeRecipientName(user.fullName);
     if (!isMatchingRecipientName(user.fullName)) {
-      return { authorized: false, source: null };
+      return { authorized: false, source: null, reason: 'name_mismatch', normalizedName };
     }
 
-    // AND user must have explicit owner-controlled authorization (allowlist OR redeemed invite grant)
     const grant = statements.findPrivateStoryAccess.get(user.id);
     if (grant) {
-      return { authorized: true, source: grant.source, grant };
+      return { authorized: true, source: grant.source, grant, reason: 'explicit_grant', normalizedName };
     }
 
     if (isEmailAllowlisted(user)) {
@@ -166,10 +198,53 @@ export function createPrivateStoryHandlers(store, authHandlers) {
         authorized: true,
         source: 'allowlist',
         grant: statements.findPrivateStoryAccess.get(user.id),
+        reason: 'email_allowlist',
+        normalizedName,
       };
     }
 
-    return { authorized: false, source: null };
+    const allowlistSize = getAllowlistedEmails().size;
+    const requireVerified = process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true';
+    const reason = allowlistSize === 0
+      ? 'not_authorized_no_allowlist_or_grant'
+      : requireVerified && !user.emailVerified
+      ? 'email_not_verified'
+      : 'not_in_allowlist_or_grant';
+
+    return { authorized: false, source: null, reason, normalizedName };
+  }
+
+  function getStatus(req, res) {
+    const resolved = authHandlers.resolveAuthenticatedSession(req);
+    if (!resolved) {
+      res.status(401).json({ available: false });
+      return;
+    }
+
+    const stored = loadStoredStory();
+    const auth = checkUserAuthorization(resolved.user);
+    logStoryDiagnostic({
+      event: 'status',
+      userId: resolved.user.id,
+      normalizedName: auth.normalizedName,
+      storyExists: Boolean(stored),
+      authorized: auth.authorized,
+      source: auth.source,
+      reason: auth.reason,
+      status: auth.authorized && stored ? 200 : 404,
+    });
+
+    if (!stored || !auth.authorized) {
+      res.status(404).json({ available: false });
+      return;
+    }
+
+    res.json({
+      available: true,
+      id: stored.id,
+      label: 'Featured Passage',
+      seenCount: auth.grant?.seen_count || 0,
+    });
   }
 
   function unlockWithInvite(req, res) {
@@ -179,39 +254,94 @@ export function createPrivateStoryHandlers(store, authHandlers) {
       return;
     }
 
+    const normalizedName = normalizeRecipientName(resolved.user.fullName);
     if (!isMatchingRecipientName(resolved.user.fullName)) {
+      logStoryDiagnostic({
+        event: 'unlock',
+        userId: resolved.user.id,
+        normalizedName,
+        authorized: false,
+        reason: 'name_mismatch',
+        status: 403,
+      });
       res.status(403).json({ error: 'This invitation code is not valid for this account.' });
       return;
     }
 
     if (!verifyInviteCode(req.body?.code)) {
+      logStoryDiagnostic({
+        event: 'unlock',
+        userId: resolved.user.id,
+        normalizedName,
+        authorized: false,
+        reason: 'invalid_invite_code',
+        status: 403,
+      });
       res.status(403).json({ error: 'Invalid or unavailable invitation code.' });
       return;
     }
 
     const now = Date.now();
     statements.upsertPrivateStoryGrant.run(resolved.user.id, 'invite', now);
+    logStoryDiagnostic({
+      event: 'unlock',
+      userId: resolved.user.id,
+      normalizedName,
+      authorized: true,
+      source: 'invite',
+      status: 200,
+    });
     res.json({ unlocked: true });
   }
 
   function getStory(req, res) {
     const resolved = authHandlers.resolveAuthenticatedSession(req);
     if (!resolved) {
+      logStoryDiagnostic({
+        event: 'fetch',
+        userId: null,
+        normalizedName: null,
+        storyExists: Boolean(loadStoredStory()),
+        authorized: false,
+        reason: 'unauthenticated',
+        status: 401,
+      });
       res.status(401).json({ available: false });
       return;
     }
 
     const mode = req.query?.mode === 'race' ? 'race' : 'practice';
+    const forceSelect = req.query?.select === '1' || req.query?.select === 'true';
     const forceId = req.params?.id;
-
-    // Never reveal existence of private story to unauthorized users (even if name matches!)
+    const stored = loadStoredStory();
     const auth = checkUserAuthorization(resolved.user);
-    if (!auth.authorized) {
+
+    if (!stored || !auth.authorized) {
+      logStoryDiagnostic({
+        event: 'fetch',
+        mode,
+        userId: resolved.user.id,
+        normalizedName: auth.normalizedName,
+        storyExists: Boolean(stored),
+        authorized: false,
+        reason: !stored ? 'story_missing' : auth.reason,
+        status: 404,
+      });
       res.status(404).json({ available: false });
       return;
     }
 
-    if (forceId && forceId !== PRIVATE_STORY_ID) {
+    if (forceId && forceId !== stored.id) {
+      logStoryDiagnostic({
+        event: 'fetch',
+        mode,
+        userId: resolved.user.id,
+        normalizedName: auth.normalizedName,
+        storyExists: true,
+        authorized: true,
+        reason: 'id_mismatch',
+        status: 404,
+      });
       res.status(404).json({ available: false });
       return;
     }
@@ -222,16 +352,28 @@ export function createPrivateStoryHandlers(store, authHandlers) {
     const requestCount = (grant?.request_count || 0) + 1;
     const shouldServe =
       Boolean(forceId) ||
+      forceSelect ||
       isFirstTime ||
       requestCount % REPEAT_COOLDOWN_REQUESTS === 0;
 
     if (!shouldServe) {
       statements.bumpPrivateStoryRequest.run(requestCount, resolved.user.id);
+      logStoryDiagnostic({
+        event: 'fetch',
+        mode,
+        userId: resolved.user.id,
+        normalizedName: auth.normalizedName,
+        storyExists: true,
+        authorized: true,
+        source: auth.source,
+        selection: 'cooldown_skipped',
+        status: 200,
+      });
       res.json({ available: false });
       return;
     }
 
-    const sliced = slicePrivateStoryByLines(req.query?.lines);
+    const sliced = slicePrivateStoryByLines(req.query?.lines, stored.sentences);
     statements.markPrivateStoryServed.run(
       grant?.first_seen_at ?? now,
       now,
@@ -240,12 +382,25 @@ export function createPrivateStoryHandlers(store, authHandlers) {
       resolved.user.id
     );
 
+    logStoryDiagnostic({
+      event: 'fetch',
+      mode,
+      userId: resolved.user.id,
+      normalizedName: auth.normalizedName,
+      storyExists: true,
+      authorized: true,
+      source: auth.source,
+      selection: forceId || forceSelect ? 'explicit' : isFirstTime ? 'first_time' : 'scheduled',
+      lineCount: sliced.lineCount,
+      status: 200,
+    });
+
     res.json({
       available: true,
       entry: {
-        id: PRIVATE_STORY_ID,
-        category: 'fundamentals',
-        difficulty: 'easy',
+        id: stored.id,
+        category: stored.category,
+        difficulty: stored.difficulty,
         kind: 'paragraph',
         text: sliced.text,
         lines: sliced.sentences,
@@ -258,6 +413,7 @@ export function createPrivateStoryHandlers(store, authHandlers) {
   function areAllUsersAuthorized(userIds) {
     if (!Array.isArray(userIds) || userIds.length === 0) return false;
     for (const uid of userIds) {
+      if (!uid) return false;
       const row = statements.findUserById.get(uid);
       if (!row) return false;
       const auth = checkUserAuthorization({
@@ -271,10 +427,19 @@ export function createPrivateStoryHandlers(store, authHandlers) {
     return true;
   }
 
+  function getAuthorizedParagraphForRoom(userIds, requestedLines = 4) {
+    const stored = loadStoredStory();
+    if (!stored) return null;
+    if (!areAllUsersAuthorized(userIds)) return null;
+    return slicePrivateStoryByLines(requestedLines, stored.sentences).text;
+  }
+
   return {
+    getStatus,
     getStory,
     unlockWithInvite,
     checkUserAuthorization,
     areAllUsersAuthorized,
+    getAuthorizedParagraphForRoom,
   };
 }
