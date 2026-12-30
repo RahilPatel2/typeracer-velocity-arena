@@ -22,7 +22,10 @@ import { LiveRankingsPanel } from './LiveRankingsPanel';
 import { ModeTogglePill } from './ModeTogglePill';
 import { useSingleWordEngine } from '../hooks/useSingleWordEngine';
 import { generateParagraphByLines, generateWordSequence, getSingleWordTargetCount } from '../data/texts';
-import { fetchPrivateStoryParagraph } from '../utils/privateStoryClient';
+import {
+  checkPrivateStoryAvailable,
+  fetchPrivateStoryParagraph,
+} from '../utils/privateStoryClient';
 import type { ContentTypeFilter, ParagraphDifficulty } from '../content/paragraphLibrary';
 import {
   BOT_DIFFICULTIES,
@@ -124,6 +127,18 @@ export const UniversalRacePage: React.FC<UniversalRacePageProps> = ({
   const [excludeConfusing, setExcludeConfusing] = useState(false);
   const [customAlphabet, setCustomAlphabet] = useState<string[]>([]);
   const [customChallengeType, setCustomChallengeType] = useState<CustomChallengeType>('mixed');
+  const [featuredLabel, setFeaturedLabel] = useState<string | null>(null);
+  const [useFeaturedPassage, setUseFeaturedPassage] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void checkPrivateStoryAvailable().then((info) => {
+      if (!cancelled && info) setFeaturedLabel(info.label || 'Featured Passage');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Runtime state
   const [phase, setPhase] = useState<'setup' | 'countdown' | 'racing' | 'finished'>('setup');
@@ -221,7 +236,9 @@ export const UniversalRacePage: React.FC<UniversalRacePageProps> = ({
     const reqLines = (isCustomMixed ? Math.min(3, paragraphLines) : paragraphLines) as ParagraphLineCount;
     let pText = generateParagraphByLines(reqLines, { difficulty: textDifficulty, contentType });
     if (raceMode === 'paragraph') {
-      const privateEntry = await fetchPrivateStoryParagraph(reqLines, 'race');
+      const privateEntry = await fetchPrivateStoryParagraph(reqLines, 'race', {
+        select: useFeaturedPassage,
+      });
       if (privateEntry) pText = privateEntry.text;
     }
     const wSeq = generateWordSequence(wordLength, Math.max(240, wordGoal + 80));
@@ -819,16 +836,32 @@ export const UniversalRacePage: React.FC<UniversalRacePageProps> = ({
                     <div className="mb-2 text-[11px] font-mono-telemetry uppercase tracking-wider text-zinc-500">
                       Content Type
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5">
+                    <div className={`grid gap-1.5 ${featuredLabel && raceMode === 'paragraph' ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                      {featuredLabel && raceMode === 'paragraph' && (
+                        <button
+                          type="button"
+                          onClick={() => setUseFeaturedPassage((v) => !v)}
+                          className={`rounded-xl border py-2 text-xs font-semibold transition ${
+                            useFeaturedPassage
+                              ? 'border-[#00e5ff]/55 bg-[#00e5ff]/15 text-[#00e5ff]'
+                              : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-zinc-200'
+                          }`}
+                        >
+                          {featuredLabel}
+                        </button>
+                      )}
                       {([
                         { id: 'mixed', label: 'All DSA' },
                         { id: 'paragraph', label: 'Definitions' },
                       ] as const).map((c) => (
                         <button
                           key={c.id}
-                          onClick={() => setContentType(c.id)}
+                          onClick={() => {
+                            setUseFeaturedPassage(false);
+                            setContentType(c.id);
+                          }}
                           className={`rounded-xl border py-2 text-xs font-semibold transition ${
-                            contentType === c.id
+                            !useFeaturedPassage && contentType === c.id
                               ? 'border-[#00e5ff]/55 bg-[#00e5ff]/12 text-[#00e5ff]'
                               : 'border-white/10 bg-white/[0.02] text-zinc-400'
                           }`}
