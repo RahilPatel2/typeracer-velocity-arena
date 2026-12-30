@@ -4,6 +4,8 @@ import { Server } from 'socket.io';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { createDatabase } from './db.mjs';
+import { createAuthHandlers, createRateLimiter } from './auth.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -279,13 +281,70 @@ function getTargetWords(durationSec) {
 
 const PORT = Number(process.env.PORT || 3001);
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || '*';
+const DATABASE_PATH = process.env.DATABASE_PATH
+  ? path.resolve(rootDir, process.env.DATABASE_PATH)
+  : path.join(rootDir, 'data', 'typeracer.db');
+
+const authStore = createDatabase(DATABASE_PATH);
+const authHandlers = createAuthHandlers(authStore);
+const authRateLimiter = createRateLimiter({ windowMs: 60_000, max: 30 });
+
+const sessionCleanupInterval = setInterval(() => {
+  try {
+    authStore.statements.deleteExpiredSessions.run(Date.now());
+  } catch (err) {
+    console.error('[session-cleanup]', err);
+  }
+}, 60 * 60 * 1000);
+if (typeof sessionCleanupInterval.unref === 'function') {
+  sessionCleanupInterval.unref();
+}
 
 const app = express();
-app.use(express.json());
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (req.path.startsWith('/api/') || req.path.startsWith('/private') || req.query?.room) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  }
+  next();
+});
+
+app.use(express.json({ limit: '16kb' }));
+
+if (CLIENT_ORIGIN !== '*') {
+  const allowedOrigins = new Set(CLIENT_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean));
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (typeof origin === 'string' && allowedOrigins.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+      res.setHeader('Vary', 'Origin');
+    }
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+}
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', rooms: rooms.size, uptimeSec: Math.round(process.uptime()) });
 });
+
+app.post('/api/auth/register', authRateLimiter, authHandlers.register);
+app.get('/api/auth/session', authHandlers.getSession);
+app.post('/api/auth/logout', authHandlers.logout);
+app.patch('/api/auth/profile', authHandlers.updateProfile);
+app.delete('/api/auth/account', authHandlers.deleteAccount);
 
 app.get('/api/rooms/:code/exists', (req, res) => {
   const code = normalizeRoomCode(req.params.code);
@@ -303,11 +362,16 @@ app.get('/api/rooms/:code/exists', (req, res) => {
   });
 });
 
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
+});
+
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: CLIENT_ORIGIN === '*' ? true : CLIENT_ORIGIN.split(','),
+    origin: CLIENT_ORIGIN === '*' ? true : CLIENT_ORIGIN.split(',').map((o) => o.trim()),
     methods: ['GET', 'POST'],
+    credentials: true,
   },
 });
 
@@ -359,7 +423,23 @@ function serializeRoom(room) {
     countdownValue: room.countdownValue,
     startTimeMs: room.startTimeMs,
     players: room.players.map((p) => ({
-      ...p,
+      id: p.id,
+      name: p.name,
+      car: p.car,
+      progress: p.progress,
+      wpm: p.wpm,
+      rawWpm: p.rawWpm,
+      accuracy: p.accuracy,
+      errors: p.errors,
+      completedWords: p.completedWords,
+      correctWords: p.correctWords,
+      correctLetters: p.correctLetters,
+      missedLetters: p.missedLetters,
+      lpm: p.lpm,
+      finished: p.finished,
+      finishTimeMs: p.finishTimeMs,
+      ready: p.ready,
+      connected: p.connected,
       position: rankMap.get(p.id) || 1,
       isHost: p.id === room.hostId,
     })),

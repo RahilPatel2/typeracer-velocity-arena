@@ -1,0 +1,131 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+export function createDatabase(dbPath) {
+  if (dbPath !== ':memory:') {
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  }
+
+  const db = new DatabaseSync(dbPath);
+  db.exec('PRAGMA foreign_keys = ON;');
+  if (dbPath !== ':memory:') {
+    db.exec('PRAGMA journal_mode = WAL;');
+    db.exec('PRAGMA synchronous = NORMAL;');
+  }
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      full_name TEXT NOT NULL,
+      normalized_name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      normalized_email TEXT NOT NULL UNIQUE,
+      phone_e164 TEXT NOT NULL UNIQUE,
+      country_code TEXT NOT NULL,
+      calling_code TEXT NOT NULL,
+      email_verified INTEGER NOT NULL DEFAULT 0,
+      phone_verified INTEGER NOT NULL DEFAULT 0,
+      account_status TEXT NOT NULL DEFAULT 'active',
+      privacy_consent_at INTEGER NOT NULL,
+      registered_at INTEGER NOT NULL,
+      last_login_at INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_users_normalized_email ON users(normalized_email);
+    CREATE INDEX IF NOT EXISTS idx_users_phone_e164 ON users(phone_e164);
+    CREATE INDEX IF NOT EXISTS idx_users_normalized_name ON users(normalized_name);
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      last_seen_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL,
+      revoked_at INTEGER,
+      user_agent TEXT,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+    CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+
+    CREATE TABLE IF NOT EXISTS verification_challenges (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      channel TEXT NOT NULL CHECK (channel IN ('email', 'phone')),
+      code_hash TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      consumed_at INTEGER,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+  `);
+
+  const statements = {
+    findUserByEmail: db.prepare('SELECT * FROM users WHERE normalized_email = ? LIMIT 1'),
+    findUserByPhone: db.prepare('SELECT * FROM users WHERE phone_e164 = ? LIMIT 1'),
+    findUserById: db.prepare('SELECT * FROM users WHERE id = ? LIMIT 1'),
+    insertUser: db.prepare(`
+      INSERT INTO users (
+        id, full_name, normalized_name, email, normalized_email,
+        phone_e164, country_code, calling_code,
+        email_verified, phone_verified, account_status,
+        privacy_consent_at, registered_at, last_login_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `),
+    updateUserName: db.prepare(`
+      UPDATE users SET full_name = ?, normalized_name = ? WHERE id = ?
+    `),
+    updateUserLastLogin: db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?'),
+    deleteUserById: db.prepare('DELETE FROM users WHERE id = ?'),
+
+    insertSession: db.prepare(`
+      INSERT INTO sessions (id, user_id, created_at, last_seen_at, expires_at, revoked_at, user_agent)
+      VALUES (?, ?, ?, ?, ?, NULL, ?)
+    `),
+    findSessionWithUser: db.prepare(`
+      SELECT
+        s.id AS session_id,
+        s.user_id AS session_user_id,
+        s.created_at AS session_created_at,
+        s.last_seen_at AS session_last_seen_at,
+        s.expires_at AS session_expires_at,
+        s.revoked_at AS session_revoked_at,
+        u.id,
+        u.full_name,
+        u.normalized_name,
+        u.email,
+        u.normalized_email,
+        u.phone_e164,
+        u.country_code,
+        u.calling_code,
+        u.email_verified,
+        u.phone_verified,
+        u.account_status,
+        u.privacy_consent_at,
+        u.registered_at,
+        u.last_login_at
+      FROM sessions s
+      JOIN users u ON u.id = s.user_id
+      WHERE s.id = ?
+      LIMIT 1
+    `),
+    refreshSession: db.prepare(`
+      UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE id = ?
+    `),
+    touchSession: db.prepare('UPDATE sessions SET last_seen_at = ? WHERE id = ?'),
+    revokeSession: db.prepare('UPDATE sessions SET revoked_at = ? WHERE id = ?'),
+    deleteExpiredSessions: db.prepare('DELETE FROM sessions WHERE expires_at <= ? OR revoked_at IS NOT NULL'),
+    listIndexes: db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'"),
+  };
+
+  return {
+    db,
+    statements,
+    close() {
+      db.close();
+    },
+  };
+}
