@@ -138,11 +138,10 @@ export async function createPrivateStoryHandlers(store, authHandlers) {
   }
 
   /**
-   * Strict multi-factor authorization:
-   * 1. Case-insensitive Maitri/Maitree name variation match.
-   * 2. Explicit owner-controlled authorization via verified email allowlist,
-   *    redeemed private invite code, or explicit DB owner grant.
-   * Name matching ALONE is never sufficient!
+   * Authorizes every account whose normalized name matches Maitri/Maitree variations,
+   * keeping each account's access record & 3-completion counter strictly keyed by unique user.id.
+   * When PRIVATE_STORY_EMAIL_ALLOWLIST or PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL=true is explicitly
+   * configured, enforces that allowlist/verified-email policy on top of the name match.
    */
   async function checkUserAuthorization(user) {
     if (!user) return { authorized: false, source: null, reason: 'no_user' };
@@ -153,32 +152,63 @@ export async function createPrivateStoryHandlers(store, authHandlers) {
     }
 
     const grant = await repo.findPrivateStoryAccess(user.id);
-    if (grant && grant.source !== 'name_match') {
+    if (grant) {
+      // Respect strict verified-email/allowlist mode only when explicitly enabled via env vars
+      const strictEnvActive =
+        process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true' ||
+        getAllowlistedEmails().size > 0;
+      if (strictEnvActive && grant.source === 'name_match') {
+        if (!isEmailAllowlisted(user)) {
+          return {
+            authorized: false,
+            source: null,
+            reason:
+              process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true'
+                ? 'email_not_verified'
+                : 'not_in_allowlist',
+            normalizedName,
+          };
+        }
+      }
       return { authorized: true, source: grant.source, grant, reason: 'explicit_grant', normalizedName };
     }
 
-    if (isEmailAllowlisted(user)) {
-      const now = Date.now();
-      await repo.upsertPrivateStoryGrant(user.id, 'allowlist', now);
+    if (
+      process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true' ||
+      getAllowlistedEmails().size > 0
+    ) {
+      if (isEmailAllowlisted(user)) {
+        const now = Date.now();
+        await repo.upsertPrivateStoryGrant(user.id, 'allowlist', now);
+        return {
+          authorized: true,
+          source: 'allowlist',
+          grant: await repo.findPrivateStoryAccess(user.id),
+          reason: 'email_allowlist',
+          normalizedName,
+        };
+      }
       return {
-        authorized: true,
-        source: 'allowlist',
-        grant: await repo.findPrivateStoryAccess(user.id),
-        reason: 'email_allowlist',
+        authorized: false,
+        source: null,
+        reason:
+          process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true'
+            ? 'email_not_verified'
+            : 'not_in_allowlist',
         normalizedName,
       };
     }
 
-    const allowlistSize = getAllowlistedEmails().size;
-    const requireVerified = process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true';
-    const reason =
-      allowlistSize === 0
-        ? 'not_authorized_no_allowlist_or_grant'
-        : requireVerified && !user.emailVerified
-        ? 'email_not_verified'
-        : 'not_in_allowlist_or_grant';
-
-    return { authorized: false, source: null, reason, normalizedName };
+    // Default requested mode: authorize every matching Maitri/Maitree account independently by user.id
+    const now = Date.now();
+    await repo.upsertPrivateStoryGrant(user.id, 'name_match', now);
+    return {
+      authorized: true,
+      source: 'name_match',
+      grant: await repo.findPrivateStoryAccess(user.id),
+      reason: 'name_match',
+      normalizedName,
+    };
   }
 
   async function getStatus(req, res) {

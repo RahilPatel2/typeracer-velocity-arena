@@ -189,6 +189,9 @@ export async function createMongoDatabase(uri) {
     async revokeSession(sessionId, revokedAt) {
       await sessions.updateOne({ _id: sessionId }, { $set: { revoked_at: revokedAt } });
     },
+    async deleteSession(sessionId) {
+      await sessions.deleteOne({ _id: sessionId });
+    },
     async deleteExpiredSessions(now) {
       await sessions.deleteMany({
         $or: [{ expires_at: { $lte: now } }, { revoked_at: { $ne: null } }],

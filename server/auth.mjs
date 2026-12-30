@@ -76,7 +76,18 @@ export function buildSessionCookie(token, maxAgeSeconds, secure) {
 }
 
 export function buildClearSessionCookie(secure) {
-  return buildSessionCookie('', 0, secure);
+  const sameSite = getCookieSameSite();
+  const mustBeSecure = secure || sameSite === 'None';
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    `SameSite=${sameSite}`,
+    'Max-Age=0',
+    'Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+  ];
+  if (mustBeSecure) parts.push('Secure');
+  return parts.join('; ');
 }
 
 export function validateFullName(raw) {
@@ -427,7 +438,7 @@ export function createAuthHandlers(store) {
       const cookies = parseCookies(req.headers.cookie);
       const rawToken = cookies[SESSION_COOKIE_NAME];
       if (rawToken) {
-        await repo.revokeSession(hashSessionToken(rawToken), Date.now());
+        await repo.deleteSession(hashSessionToken(rawToken));
       }
       res.setHeader('Set-Cookie', buildClearSessionCookie(shouldUseSecureCookie(req)));
       res.json({ authenticated: false, message: 'Signed out successfully.' });

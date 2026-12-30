@@ -213,6 +213,44 @@ describe('updated personalized paragraph & 3-completion sequence', () => {
     expect(after.sequenceComplete).toBe(true);
   });
 
+  it('treats two Maitri accounts with different emails/phones as separate accounts with independent 0/3 counters', async () => {
+    delete process.env.PRIVATE_STORY_EMAIL_ALLOWLIST;
+    process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL = 'false';
+
+    const m1 = await registerUser(ctx.baseUrl, 'Maitri Dave', 'maitri1@example.com', '9876543221');
+    const m2 = await registerUser(ctx.baseUrl, 'Maitri Dave', 'maitri2@example.com', '9876543222');
+
+    expect(m1.status).toBe(201);
+    expect(m2.status).toBe(201);
+    expect(m1.user.id).not.toBe(m2.user.id);
+    expect(m1.user.email).toBe('maitri1@example.com');
+    expect(m2.user.email).toBe('maitri2@example.com');
+    expect(m1.user.phoneE164).not.toBe(m2.user.phoneE164);
+
+    // Maitri #1 sees story and completes #1 -> 1/3
+    const s1 = await (await fetch(`${ctx.baseUrl}/api/private/story?mode=practice`, {
+      headers: { Cookie: m1.cookie },
+    })).json();
+    expect(s1.available).toBe(true);
+    expect(s1.completedCount).toBe(0);
+    expect(s1.entry.text).toBe(EXPECTED_TEXT);
+
+    const c1 = await (await fetch(`${ctx.baseUrl}/api/private/story/complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: m1.cookie },
+      body: JSON.stringify({ id: PRIVATE_STORY_ID }),
+    })).json();
+    expect(c1.completedCount).toBe(1);
+
+    // Maitri #2 MUST still independently start at 0/3!
+    const s2 = await (await fetch(`${ctx.baseUrl}/api/private/story?mode=practice`, {
+      headers: { Cookie: m2.cookie },
+    })).json();
+    expect(s2.available).toBe(true);
+    expect(s2.completedCount).toBe(0);
+    expect(s2.entry.text).toBe(EXPECTED_TEXT);
+  });
+
   it('blocks unauthorized users and enforces strict allowlist/verified-email when configured', async () => {
     const unauth = await fetch(`${ctx.baseUrl}/api/private/story`);
     expect(unauth.status).toBe(401);
@@ -231,8 +269,8 @@ describe('updated personalized paragraph & 3-completion sequence', () => {
       body: JSON.stringify({ id: PRIVATE_STORY_ID }),
     })).status).toBe(404);
 
-    // When allowlist is unset, name-only impersonators are STILL blocked!
-    delete process.env.PRIVATE_STORY_EMAIL_ALLOWLIST;
+    // When allowlist IS explicitly configured, non-allowlisted Maitri accounts are blocked
+    process.env.PRIVATE_STORY_EMAIL_ALLOWLIST = 'real.maitri@example.com';
     const imposter = await registerUser(
       ctx.baseUrl,
       'Maitri Dave',
@@ -242,7 +280,6 @@ describe('updated personalized paragraph & 3-completion sequence', () => {
     expect((await fetch(`${ctx.baseUrl}/api/private/story`, { headers: { Cookie: imposter.cookie } })).status).toBe(404);
 
     // Verified-email requirement blocks unverified allowlisted accounts
-    process.env.PRIVATE_STORY_EMAIL_ALLOWLIST = 'real.maitri@example.com';
     process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL = 'true';
     const unverified = await registerUser(
       ctx.baseUrl,

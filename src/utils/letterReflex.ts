@@ -97,12 +97,8 @@ export function generateLetterSequence(alphabet: string[], count = 600): string[
   const seq: string[] = [];
   let prev = '';
   for (let i = 0; i < count; i++) {
-    let next = pool[Math.floor(Math.random() * pool.length)];
-    let safety = 0;
-    while (pool.length > 1 && next === prev && safety < 6) {
-      next = pool[Math.floor(Math.random() * pool.length)];
-      safety++;
-    }
+    const candidates = pool.length > 1 ? pool.filter((ch) => ch !== prev) : pool;
+    const next = candidates[Math.floor(Math.random() * candidates.length)];
     seq.push(next);
     prev = next;
   }

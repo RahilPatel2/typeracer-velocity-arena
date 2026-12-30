@@ -175,6 +175,7 @@ export function createDatabase(dbPath) {
     `),
     touchSession: db.prepare('UPDATE sessions SET last_seen_at = ? WHERE id = ?'),
     revokeSession: db.prepare('UPDATE sessions SET revoked_at = ? WHERE id = ?'),
+    deleteSession: db.prepare('DELETE FROM sessions WHERE id = ?'),
     deleteExpiredSessions: db.prepare('DELETE FROM sessions WHERE expires_at <= ? OR revoked_at IS NOT NULL'),
     listIndexes: db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'"),
 
@@ -278,6 +279,9 @@ export function createDatabase(dbPath) {
     },
     async revokeSession(sessionId, revokedAt) {
       statements.revokeSession.run(revokedAt, sessionId);
+    },
+    async deleteSession(sessionId) {
+      statements.deleteSession.run(sessionId);
     },
     async deleteExpiredSessions(now) {
       statements.deleteExpiredSessions.run(now);

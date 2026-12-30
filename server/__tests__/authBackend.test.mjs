@@ -204,13 +204,22 @@ describe('registration & 7-day session backend acceptance tests', () => {
     expect(rename.status).toBe(200);
     expect((await rename.json()).user.fullName).toBe('Rahil V. Patel');
 
-    // Logout revokes session and clears cookie
+    // Logout deletes session document and clears cookie with matching attributes
     const logoutRes = await fetch(`${ctx.baseUrl}/api/auth/logout`, {
       method: 'POST',
       headers: { Cookie: cookiePair },
     });
     expect(logoutRes.status).toBe(200);
-    expect(logoutRes.headers.get('set-cookie')).toContain('Max-Age=0');
+    const logoutCookie = logoutRes.headers.get('set-cookie') || '';
+    expect(logoutCookie).toContain('Max-Age=0');
+    expect(logoutCookie).toContain('HttpOnly');
+    expect(logoutCookie).toContain('Path=/');
+    expect(logoutCookie).toContain('SameSite=Lax');
+
+    const deletedSession = ctx.store.db
+      .prepare('SELECT id FROM sessions WHERE id = ?')
+      .get(hashSessionToken(rawToken));
+    expect(deletedSession).toBeUndefined();
 
     const afterLogout = await fetch(`${ctx.baseUrl}/api/auth/session`, {
       headers: { Cookie: cookiePair },

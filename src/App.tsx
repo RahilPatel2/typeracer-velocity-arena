@@ -142,6 +142,7 @@ export const App: React.FC = () => {
     setAuthUser(null);
     setAuthSession(null);
     setActiveView('home');
+    setSettings((prev) => ({ ...prev, playerName: 'Driver' }));
   }, []);
 
   const handleDeleteAccount = useCallback(async () => {
@@ -154,6 +155,7 @@ export const App: React.FC = () => {
         setAuthUser(null);
         setAuthSession(null);
         setActiveView('home');
+        setSettings((prev) => ({ ...prev, playerName: 'Driver' }));
       }
     } catch {
       // Keep current state if server cannot be reached
@@ -240,7 +242,11 @@ export const App: React.FC = () => {
         onOpenPrivacy={() => setPrivacyOpen(true)}
       />
 
-      <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main
+        key={authUser.id}
+        id="main-content"
+        className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8"
+      >
         <ErrorBoundary resetKey={activeView} onReturnHome={() => navigate('home')}>
         <AnimatePresence mode="wait">
           <motion.div
