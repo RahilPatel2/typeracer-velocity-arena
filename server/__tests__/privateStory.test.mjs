@@ -93,21 +93,34 @@ describe('private personalized paragraph authorization', () => {
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
-  it('matches intended Maitri/Maitree name variations case-insensitively', () => {
+  it('matches all Maitri/Maitree name combinations in any order and case-insensitively', () => {
     for (const name of [
       'maitri',
       'MAITRI',
       'Maitri',
       'MAITREE',
+      'Maitry',
       'maitri dave',
+      'Dave Maitri',
+      'DAVE   MAITRI',
       'Maitree Dave',
+      'Dave Maitree',
       'Maitri Pambhar',
+      'Pambhar Maitri',
       'MAITREE PAMBHAR',
+      'Pambhar Maitree',
+      'Ms. Maitri Dave',
+      'Maitri-Dave',
+      'Maitri.Dave',
+      'Maitri Rahil Pambhar',
+      'Maitriben Dave',
+      'Dave Maitreeben',
     ]) {
       expect(isMatchingRecipientName(name), name).toBe(true);
     }
     expect(isMatchingRecipientName('Rahil Patel')).toBe(false);
     expect(isMatchingRecipientName('Priya Dave')).toBe(false);
+    expect(isMatchingRecipientName('Amit Sharma')).toBe(false);
   });
 
   it('slices the story cleanly on sentence boundaries for 1..10 lines', () => {
@@ -121,34 +134,51 @@ describe('private personalized paragraph authorization', () => {
     expect(full.text).toContain('Happy life.');
   });
 
-  it('blocks unauthenticated users and name-only impersonators even by direct ID', async () => {
+  it('blocks unauthenticated users and non-Maitri accounts even by direct ID', async () => {
     const unauth = await fetch(`${ctx.baseUrl}/api/private/story`);
     expect(unauth.status).toBe(401);
 
-    const imposter = await registerUser(
+    const other = await registerUser(
       ctx.baseUrl,
-      'Maitri Dave',
+      'Priya Dave',
       'stranger@example.com',
       '9876543211'
     );
-    expect(imposter.status).toBe(201);
+    expect(other.status).toBe(201);
 
     const attempt1 = await fetch(`${ctx.baseUrl}/api/private/story?lines=5&mode=practice`, {
-      headers: { Cookie: imposter.cookie },
+      headers: { Cookie: other.cookie },
     });
     expect(attempt1.status).toBe(404);
     expect((await attempt1.text()).includes('Rahil Pambhar')).toBe(false);
 
     const attempt2 = await fetch(`${ctx.baseUrl}/api/private/story/${PRIVATE_STORY_ID}`, {
-      headers: { Cookie: imposter.cookie },
+      headers: { Cookie: other.cookie },
     });
     expect(attempt2.status).toBe(404);
     expect((await attempt2.text()).includes('Rahil Pambhar')).toBe(false);
 
     const statusAttempt = await fetch(`${ctx.baseUrl}/api/private/story/status`, {
-      headers: { Cookie: imposter.cookie },
+      headers: { Cookie: other.cookie },
     });
     expect(statusAttempt.status).toBe(404);
+  });
+
+  it('serves the story immediately on first load for any Maitri/Maitree name combination', async () => {
+    const daveMaitri = await registerUser(
+      ctx.baseUrl,
+      'Dave Maitri',
+      'dave.maitri@example.com',
+      '9876543218'
+    );
+    const res = await fetch(`${ctx.baseUrl}/api/private/story?lines=10&mode=practice`, {
+      headers: { Cookie: daveMaitri.cookie },
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.available).toBe(true);
+    expect(body.entry.text).toContain('Rahil Pambhar');
+    expect(body.entry.text).toContain('Happy life.');
   });
 
   it('seeds private_paragraphs idempotently without duplicating on restart', () => {

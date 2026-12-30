@@ -53,6 +53,8 @@ export function seedPrivateParagraph(store) {
   return store.statements.findPrivateParagraphById.get(PRIVATE_STORY_ID);
 }
 
+const MAITRI_TOKEN_RE = /^(?:maitri|maitree|maitry|maitrii|maitryi|maitriben|maitreeben)$/i;
+
 export function normalizeRecipientName(fullName) {
   return String(fullName ?? '')
     .normalize('NFC')
@@ -61,18 +63,20 @@ export function normalizeRecipientName(fullName) {
     .toLowerCase();
 }
 
+/**
+ * Matches ANY case-insensitive name combination containing Maitri / Maitree
+ * in any word order (e.g., "Maitri", "Maitree", "Maitri Dave", "Dave Maitri",
+ * "Maitree Dave", "Maitri Pambhar", "Pambhar Maitree", "Ms. Maitri-Dave",
+ * "Maitri Rahil Pambhar", etc.).
+ */
 export function isMatchingRecipientName(fullName) {
   const norm = normalizeRecipientName(fullName);
   if (!norm) return false;
   if (ALLOWED_NAME_SET.has(norm)) return true;
 
-  const tokens = norm.split(' ');
-  const first = tokens[0];
-  const last = tokens[tokens.length - 1];
-  if ((first === 'maitri' || first === 'maitree') && (last === 'dave' || last === 'pambhar')) {
-    return true;
-  }
-  return false;
+  // Split on whitespace and punctuation separators so reversed order, hyphens, dots, titles, and middle names all match
+  const tokens = norm.split(/[\s\-.,_'"]+/).filter(Boolean);
+  return tokens.some((tok) => MAITRI_TOKEN_RE.test(tok));
 }
 
 export function getAllowlistedEmails() {
@@ -191,27 +195,33 @@ export function createPrivateStoryHandlers(store, authHandlers) {
       return { authorized: true, source: grant.source, grant, reason: 'explicit_grant', normalizedName };
     }
 
-    if (isEmailAllowlisted(user)) {
-      const now = Date.now();
-      statements.upsertPrivateStoryGrant.run(user.id, 'allowlist', now);
-      return {
-        authorized: true,
-        source: 'allowlist',
-        grant: statements.findPrivateStoryAccess.get(user.id),
-        reason: 'email_allowlist',
-        normalizedName,
-      };
+    // If the owner explicitly enabled verified-email allowlist mode, keep respecting it
+    if (process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true') {
+      if (isEmailAllowlisted(user)) {
+        const now = Date.now();
+        statements.upsertPrivateStoryGrant.run(user.id, 'allowlist', now);
+        return {
+          authorized: true,
+          source: 'allowlist',
+          grant: statements.findPrivateStoryAccess.get(user.id),
+          reason: 'email_allowlist',
+          normalizedName,
+        };
+      }
+      return { authorized: false, source: null, reason: 'email_not_verified', normalizedName };
     }
 
-    const allowlistSize = getAllowlistedEmails().size;
-    const requireVerified = process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true';
-    const reason = allowlistSize === 0
-      ? 'not_authorized_no_allowlist_or_grant'
-      : requireVerified && !user.emailVerified
-      ? 'email_not_verified'
-      : 'not_in_allowlist_or_grant';
-
-    return { authorized: false, source: null, reason, normalizedName };
+    // Default requested mode: authorize automatically by Maitri/Maitree name variation match
+    const source = isEmailAllowlisted(user) ? 'allowlist' : 'name_match';
+    const now = Date.now();
+    statements.upsertPrivateStoryGrant.run(user.id, source, now);
+    return {
+      authorized: true,
+      source,
+      grant: statements.findPrivateStoryAccess.get(user.id),
+      reason: source === 'allowlist' ? 'email_allowlist' : 'name_match',
+      normalizedName,
+    };
   }
 
   function getStatus(req, res) {

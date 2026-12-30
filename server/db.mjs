@@ -64,7 +64,7 @@ export function createDatabase(dbPath) {
 
     CREATE TABLE IF NOT EXISTS private_story_access (
       user_id TEXT PRIMARY KEY,
-      source TEXT NOT NULL CHECK (source IN ('allowlist', 'invite', 'owner')),
+      source TEXT NOT NULL CHECK (source IN ('allowlist', 'invite', 'owner', 'name_match')),
       granted_at INTEGER NOT NULL,
       first_seen_at INTEGER,
       last_served_at INTEGER,
@@ -88,16 +88,16 @@ export function createDatabase(dbPath) {
     CREATE INDEX IF NOT EXISTS idx_private_paragraphs_visibility ON private_paragraphs(visibility);
   `);
 
-  // Migrate legacy CHECK constraint on private_story_access if an older DB only allowed ('allowlist', 'invite')
+  // Migrate legacy CHECK constraint on private_story_access if an older DB does not include 'name_match'
   const accessTableSql = db
     .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'private_story_access'")
     .get()?.sql;
-  if (typeof accessTableSql === 'string' && !accessTableSql.includes("'owner'")) {
+  if (typeof accessTableSql === 'string' && !accessTableSql.includes("'name_match'")) {
     db.exec(`
       BEGIN TRANSACTION;
       CREATE TABLE private_story_access_new (
         user_id TEXT PRIMARY KEY,
-        source TEXT NOT NULL CHECK (source IN ('allowlist', 'invite', 'owner')),
+        source TEXT NOT NULL CHECK (source IN ('allowlist', 'invite', 'owner', 'name_match')),
         granted_at INTEGER NOT NULL,
         first_seen_at INTEGER,
         last_served_at INTEGER,
