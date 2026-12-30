@@ -121,7 +121,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
           className="h-2.5 w-2.5 rounded-full shrink-0"
           style={{ backgroundColor: accentColor }}
         />
-        <span className="max-w-[110px] truncate font-medium text-zinc-100 sm:max-w-[155px]">
+        <span className="max-w-[104px] truncate font-medium text-zinc-100 sm:max-w-[155px]">
           {user.fullName}
         </span>
         <ChevronDown
@@ -137,7 +137,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
             transition={{ duration: 0.14 }}
-            className="panel absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl p-4 shadow-2xl z-50 border border-white/10 bg-[#0d1118]/98"
+            className="panel absolute right-0 mt-2 w-[min(19rem,calc(100vw-24px))] sm:w-80 rounded-2xl p-4 shadow-2xl z-50 border border-white/10 bg-[#0d1118]/98"
           >
             {/* Header & Name Edit */}
             <div className="border-b border-white/[0.07] pb-3">

@@ -6,7 +6,7 @@ interface WpmChartProps {
   height?: number;
 }
 
-export const WpmChart: React.FC<WpmChartProps> = ({ samples, height = 220 }) => {
+const WpmChartComponent: React.FC<WpmChartProps> = ({ samples, height = 220 }) => {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   const width = 680;
@@ -64,7 +64,7 @@ export const WpmChart: React.FC<WpmChartProps> = ({ samples, height = 220 }) => 
   const active = hoverIdx != null ? points[hoverIdx] : null;
 
   return (
-    <div className="relative w-full">
+    <div className="relative w-full overflow-hidden">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full h-auto overflow-visible"
@@ -199,7 +199,7 @@ export const WpmChart: React.FC<WpmChartProps> = ({ samples, height = 220 }) => 
         </div>
       )}
 
-      <div className="mt-1 flex items-center gap-4 text-[11px] text-zinc-400">
+      <div className="mt-1 flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] text-zinc-400">
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-[#00e5ff]" /> Net WPM
         </span>
@@ -213,3 +213,5 @@ export const WpmChart: React.FC<WpmChartProps> = ({ samples, height = 220 }) => 
     </div>
   );
 };
+
+export const WpmChart = React.memo(WpmChartComponent);

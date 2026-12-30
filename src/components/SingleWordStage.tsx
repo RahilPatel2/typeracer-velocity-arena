@@ -135,14 +135,15 @@ export const SingleWordStage: React.FC<SingleWordStageProps> = ({
         onCopy={(e) => e.preventDefault()}
         autoComplete="off"
         autoCorrect="off"
-        autoCapitalize="off"
+        autoCapitalize="none"
         spellCheck={false}
+        enterKeyHint="next"
         aria-label="Single word input"
-        className="pointer-events-none absolute opacity-0 h-px w-px"
+        className="pointer-events-none absolute opacity-0 h-px w-px text-[16px]"
       />
 
       {/* Top status bar */}
-      <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-2.5 text-[11px] uppercase tracking-wider text-zinc-500">
+      <div className="flex items-center justify-between border-b border-white/[0.06] px-3.5 py-2 sm:px-5 sm:py-2.5 text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500">
         <span className="flex items-center gap-2">
           <Keyboard className="h-3.5 w-3.5 text-[#00e5ff]" />
           {finished

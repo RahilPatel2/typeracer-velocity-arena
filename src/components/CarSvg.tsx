@@ -11,7 +11,7 @@ interface CarSvgProps {
   showShadow?: boolean;
 }
 
-export const CarSvg: React.FC<CarSvgProps> = ({
+const CarSvgComponent: React.FC<CarSvgProps> = ({
   modelId,
   bodyColor,
   accentColor,
@@ -379,3 +379,5 @@ export const CarSvg: React.FC<CarSvgProps> = ({
     </svg>
   );
 };
+
+export const CarSvg = React.memo(CarSvgComponent);

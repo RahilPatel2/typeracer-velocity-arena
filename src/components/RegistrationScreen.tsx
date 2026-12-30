@@ -112,15 +112,15 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
   };
 
   return (
-    <div className="carbon-bg min-h-screen flex flex-col">
-      <header className="border-b border-white/[0.06] bg-[#08090c]/88 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#00e5ff] to-[#0284c7] shadow-[0_0_20px_rgba(0,229,255,0.28)]">
-              <Gauge className="h-5 w-5 text-[#08090c]" />
+    <div className="carbon-bg min-h-[100dvh] flex flex-col">
+      <header className="safe-top border-b border-white/[0.06] bg-[#08090c]/95 md:bg-[#08090c]/88 md:backdrop-blur-xl">
+        <div className="mx-auto flex h-12 sm:h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg sm:rounded-xl bg-gradient-to-br from-[#00e5ff] to-[#0284c7] shadow-[0_0_16px_rgba(0,229,255,0.25)]">
+              <Gauge className="h-4 w-4 sm:h-5 sm:w-5 text-[#08090c]" />
             </div>
             <div className="leading-tight">
-              <div className="font-display text-base font-bold tracking-tight text-white">
+              <div className="font-display text-sm sm:text-base font-bold tracking-tight text-white">
                 TYPE<span className="text-[#00e5ff]">RACER</span>
               </div>
               <div className="text-[9px] font-mono-telemetry uppercase tracking-[0.22em] text-zinc-500">
@@ -132,41 +132,41 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
           <button
             type="button"
             onClick={() => setPrivacyOpen(true)}
-            className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-[#00e5ff]/40 hover:text-white"
+            className="min-h-[34px] rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-[#00e5ff]/40 hover:text-white"
           >
             Privacy Policy
           </button>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-12 space-y-12">
-        <div className="grid items-center gap-8 lg:grid-cols-12">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-12 space-y-8 sm:space-y-12 min-w-0">
+        <div className="grid items-center gap-5 sm:gap-8 lg:grid-cols-12">
           {/* Brand Value Panel */}
           <motion.section
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6 space-y-6"
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-6 space-y-3 sm:space-y-6 min-w-0"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#00e5ff]/25 bg-[#00e5ff]/10 px-3 py-1 text-[11px] font-mono-telemetry uppercase tracking-[0.16em] text-[#00e5ff]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#00e5ff]/25 bg-[#00e5ff]/10 px-2.5 py-1 text-[10px] sm:text-[11px] font-mono-telemetry uppercase tracking-[0.14em] text-[#00e5ff]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#00e5ff] animate-pulse" />
-              Velocity Arena · 7-Day Persistent Session
+              Velocity Arena · 7-Day Session
             </div>
 
-            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08]">
+            <h1 className="font-display text-[26px] sm:text-5xl font-bold tracking-tight text-white leading-[1.1]">
               Type Faster. <br />
               <span className="bg-gradient-to-r from-[#00e5ff] via-sky-300 to-emerald-400 bg-clip-text text-transparent">
                 Own Every Lane.
               </span>
             </h1>
 
-            <p className="max-w-xl text-sm sm:text-base leading-relaxed text-zinc-400">
+            <p className="max-w-xl text-xs sm:text-base leading-relaxed text-zinc-400">
               Register once to unlock TypeRacer: Velocity Arena — free online typing speed tests,
               plain-English DSA typing practice, single-word sprints, letter reflex drills, AI bot
               races, and private multiplayer rooms.
             </p>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="hidden sm:grid gap-3 sm:grid-cols-3">
               {[
                 { label: '7-Day Session', desc: 'Secure HttpOnly cookie stays active across restarts.' },
                 { label: 'Private by Default', desc: 'Email and mobile are never shared publicly.' },
@@ -185,40 +185,40 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
 
           {/* Registration Card */}
           <motion.section
-            initial={{ opacity: 0, y: 18, scale: 0.99 }}
+            initial={{ opacity: 0, y: 14, scale: 0.99 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.35, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6"
+            transition={{ duration: 0.28, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-6 min-w-0"
           >
-            <div className="panel relative overflow-hidden rounded-3xl p-6 sm:p-8 shadow-2xl">
-              <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#00e5ff]/10 blur-3xl" />
+            <div className="panel relative overflow-hidden rounded-xl sm:rounded-3xl p-4 sm:p-8 shadow-2xl">
+              <div className="pointer-events-none hidden sm:block absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#00e5ff]/10 blur-3xl" />
 
               <div className="relative z-10">
                 <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
+                  <div className="min-w-0">
+                    <h2 className="font-display text-lg sm:text-2xl font-bold text-white">
                       Driver Registration
                     </h2>
-                    <p className="mt-1 text-xs text-zinc-400">
+                    <p className="mt-0.5 text-[11px] sm:text-xs text-zinc-400">
                       Complete your profile once to enter Velocity Arena.
                     </p>
                   </div>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#00e5ff]/25 bg-[#00e5ff]/10 text-[#00e5ff] shrink-0">
-                    <ShieldCheck className="h-5 w-5" />
+                  <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border border-[#00e5ff]/25 bg-[#00e5ff]/10 text-[#00e5ff] shrink-0">
+                    <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
                   </div>
                 </div>
 
                 {serverError && (
                   <div
                     role="alert"
-                    className="mt-4 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300"
+                    className="mt-3.5 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
                     <span>{serverError}</span>
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+                <form onSubmit={handleSubmit} noValidate className="mt-4 sm:mt-6 space-y-3 sm:space-y-4">
                   {/* Full Name */}
                   <div>
                     <label
@@ -247,7 +247,7 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
                         }}
                         aria-invalid={Boolean(errors.fullName)}
                         aria-describedby={errors.fullName ? 'err-full-name' : undefined}
-                        className={`w-full rounded-xl border bg-[#0b0e14] py-2.5 pl-10 pr-3.5 text-sm text-white placeholder-zinc-600 outline-none transition focus:border-[#00e5ff] ${
+                        className={`h-11 w-full rounded-xl border bg-[#0b0e14] pl-10 pr-3.5 text-[16px] sm:text-sm text-white placeholder-zinc-600 outline-none transition focus:border-[#00e5ff] ${
                           errors.fullName ? 'border-red-500/60' : 'border-white/10'
                         }`}
                       />
@@ -260,13 +260,13 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
                   </div>
 
                   {/* Country Code & Mobile Number */}
-                  <div className="grid gap-3 sm:grid-cols-12">
-                    <div className="sm:col-span-5">
+                  <div className="grid grid-cols-12 gap-2.5 sm:gap-3">
+                    <div className="col-span-5 min-w-0">
                       <label
                         htmlFor="reg-country-code"
                         className="mb-1.5 block text-xs font-medium text-zinc-300"
                       >
-                        Country Code <span className="text-[#00e5ff]">*</span>
+                        Code <span className="text-[#00e5ff]">*</span>
                       </label>
                       <select
                         id="reg-country-code"
@@ -276,7 +276,7 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
                           setCountryCode(e.target.value);
                           clearFieldError('mobileNumber');
                         }}
-                        className="w-full rounded-xl border border-white/10 bg-[#0b0e14] px-3 py-2.5 text-sm text-white outline-none transition focus:border-[#00e5ff]"
+                        className="h-11 w-full rounded-xl border border-white/10 bg-[#0b0e14] px-2.5 text-[16px] sm:text-sm text-white outline-none transition focus:border-[#00e5ff]"
                       >
                         {COUNTRY_OPTIONS.map((c) => (
                           <option key={c.iso} value={c.iso} className="bg-[#0b0e14] text-white">
@@ -286,7 +286,7 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
                       </select>
                     </div>
 
-                    <div className="sm:col-span-7">
+                    <div className="col-span-7 min-w-0">
                       <label
                         htmlFor="reg-mobile"
                         className="mb-1.5 block text-xs font-medium text-zinc-300"
@@ -299,7 +299,8 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
                           id="reg-mobile"
                           name="mobileNumber"
                           type="tel"
-                          autoComplete="tel-national"
+                          inputMode="tel"
+                          autoComplete="tel"
                           placeholder={selectedCountry.example}
                           value={mobileNumber}
                           onChange={(e) => {
@@ -312,7 +313,7 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
                           }}
                           aria-invalid={Boolean(errors.mobileNumber)}
                           aria-describedby={errors.mobileNumber ? 'err-mobile' : undefined}
-                          className={`w-full rounded-xl border bg-[#0b0e14] py-2.5 pl-10 pr-3.5 text-sm text-white placeholder-zinc-600 outline-none transition focus:border-[#00e5ff] ${
+                          className={`h-11 w-full rounded-xl border bg-[#0b0e14] pl-9 pr-3 text-[16px] sm:text-sm text-white placeholder-zinc-600 outline-none transition focus:border-[#00e5ff] ${
                             errors.mobileNumber ? 'border-red-500/60' : 'border-white/10'
                           }`}
                         />
@@ -339,7 +340,9 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
                         id="reg-email"
                         name="email"
                         type="email"
+                        inputMode="email"
                         autoComplete="email"
+                        enterKeyHint="go"
                         placeholder="you@example.com"
                         value={email}
                         maxLength={254}
@@ -353,7 +356,7 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
                         }}
                         aria-invalid={Boolean(errors.email)}
                         aria-describedby={errors.email ? 'err-email' : undefined}
-                        className={`w-full rounded-xl border bg-[#0b0e14] py-2.5 pl-10 pr-3.5 text-sm text-white placeholder-zinc-600 outline-none transition focus:border-[#00e5ff] ${
+                        className={`h-11 w-full rounded-xl border bg-[#0b0e14] pl-10 pr-3.5 text-[16px] sm:text-sm text-white placeholder-zinc-600 outline-none transition focus:border-[#00e5ff] ${
                           errors.email ? 'border-red-500/60' : 'border-white/10'
                         }`}
                       />
@@ -397,7 +400,7 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#00e5ff] px-5 py-3 text-sm font-bold text-[#08090c] shadow-[0_0_24px_rgba(0,229,255,0.28)] transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-65"
+                    className="mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#00e5ff] px-5 text-sm font-semibold text-[#08090c] shadow-[0_0_20px_rgba(0,229,255,0.22)] transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-65"
                   >
                     {submitting ? (
                       <>
@@ -425,7 +428,7 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
         <PublicModesOverview />
       </main>
 
-      <footer className="border-t border-white/[0.05] py-5 text-center text-[11px] font-mono-telemetry text-zinc-600">
+      <footer className="safe-bottom border-t border-white/[0.05] py-4 text-center text-[10px] sm:text-[11px] font-mono-telemetry text-zinc-600">
         TYPERACER · VELOCITY ARENA · SECURE 7-DAY SESSION · PRIVATE DATA PROTECTED
       </footer>
 

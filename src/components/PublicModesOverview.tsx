@@ -61,7 +61,7 @@ const PUBLIC_MODES = [
   },
 ];
 
-export const PublicModesOverview: React.FC = () => {
+const PublicModesOverviewComponent: React.FC = () => {
   return (
     <section
       aria-labelledby="modes-overview-heading"
@@ -102,3 +102,5 @@ export const PublicModesOverview: React.FC = () => {
     </section>
   );
 };
+
+export const PublicModesOverview = React.memo(PublicModesOverviewComponent);

@@ -18,7 +18,7 @@ interface TypingAreaProps {
  * Paragraph/word-stream typing viewport with decoupled keyboard input and
  * requestAnimationFrame-interpolated translate3d cursor for ultra-smooth glide.
  */
-export const TypingArea: React.FC<TypingAreaProps> = ({
+const TypingAreaComponent: React.FC<TypingAreaProps> = ({
   text,
   typed,
   onChange,
@@ -213,13 +213,14 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
         onCopy={(e) => e.preventDefault()}
         autoComplete="off"
         autoCorrect="off"
-        autoCapitalize="off"
+        autoCapitalize="none"
         spellCheck={false}
+        enterKeyHint="done"
         aria-label="Typing input area"
-        className="pointer-events-none absolute opacity-0 h-px w-px"
+        className="pointer-events-none absolute opacity-0 h-px w-px text-[16px]"
       />
 
-      <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-2.5 text-[11px] uppercase tracking-wider text-zinc-500">
+      <div className="flex items-center justify-between border-b border-white/[0.06] px-3.5 py-2 sm:px-5 sm:py-2.5 text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500">
         <span className="flex items-center gap-2">
           <Keyboard className="h-3.5 w-3.5 text-[#00e5ff]" />
           {finished
@@ -239,8 +240,8 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
 
       <div
         ref={scrollContainerRef}
-        className={`relative overflow-y-auto px-5 py-5 sm:px-7 sm:py-6 font-mono-telemetry leading-[1.92] tracking-[0.015em] select-none ${
-          compact ? 'max-h-[165px] text-lg sm:text-xl' : 'max-h-[250px] text-xl sm:text-[23px]'
+        className={`relative overflow-y-auto break-words px-3.5 py-3.5 sm:px-7 sm:py-6 font-mono-telemetry leading-[1.78] sm:leading-[1.92] tracking-[0.012em] sm:tracking-[0.015em] select-none ${
+          compact ? 'max-h-[145px] sm:max-h-[165px] text-[16px] sm:text-xl' : 'max-h-[210px] sm:max-h-[250px] text-[16px] sm:text-[22px]'
         }`}
       >
         <div ref={innerRef} className="relative">
@@ -293,11 +294,13 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
       </div>
 
       {hasUncorrectedEndError && (
-        <div className="border-t border-red-500/25 bg-red-500/10 px-5 py-2 text-xs font-medium text-red-300 flex items-center justify-between">
+        <div className="border-t border-red-500/25 bg-red-500/10 px-3.5 sm:px-5 py-2 text-[11px] sm:text-xs font-medium text-red-300 flex flex-wrap items-center justify-between gap-2">
           <span>Fix highlighted mistake(s) with Backspace to cross the finish line!</span>
-          <span className="font-mono-telemetry text-[11px] uppercase">Correction required</span>
+          <span className="font-mono-telemetry text-[10px] sm:text-[11px] uppercase">Correction required</span>
         </div>
       )}
     </div>
   );
 };
+
+export const TypingArea = React.memo(TypingAreaComponent);

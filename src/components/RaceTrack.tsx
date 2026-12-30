@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Flag, Gauge } from 'lucide-react';
 import { CarSvg } from './CarSvg';
@@ -17,7 +17,7 @@ interface RaceTrackProps {
   remainingSec?: number | null;
 }
 
-export const RaceTrack: React.FC<RaceTrackProps> = ({
+const RaceTrackComponent: React.FC<RaceTrackProps> = ({
   racers,
   status,
   countdownValue = 0,
@@ -27,17 +27,20 @@ export const RaceTrack: React.FC<RaceTrackProps> = ({
   remainingSec = null,
 }) => {
   const theme = TRACK_THEMES[trackTheme] || TRACK_THEMES['midnight-circuit'];
-  // Smoothly interpolate car visual positions via requestAnimationFrame for silky motion
-  const [smoothPositions, setSmoothPositions] = useState<Record<string, number>>({});
+  // Drive car horizontal motion directly via DOM refs + translate3d (zero 60Hz React re-renders!)
+  const carNodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const trailNodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const pctTextRefs = useRef<Record<string, HTMLSpanElement | null>>({});
   const targetsRef = useRef<Record<string, number>>({});
   const currentRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
     const nextTargets: Record<string, number> = {};
     for (const r of racers) {
-      nextTargets[r.id] = Math.max(0, Math.min(100, r.progress));
+      const clamped = Math.max(0, Math.min(100, r.progress));
+      nextTargets[r.id] = clamped;
       if (currentRef.current[r.id] === undefined) {
-        currentRef.current[r.id] = r.progress;
+        currentRef.current[r.id] = clamped;
       }
     }
     targetsRef.current = nextTargets;
@@ -50,26 +53,29 @@ export const RaceTrack: React.FC<RaceTrackProps> = ({
     const tick = (now: number) => {
       const dt = Math.min(0.06, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
-      const lerpFactor = 1 - Math.exp(-dt * 11);
+      const lerpFactor = 1 - Math.exp(-dt * 12);
 
-      let changed = false;
-      const next: Record<string, number> = {};
       for (const id of Object.keys(targetsRef.current)) {
         const target = targetsRef.current[id];
         const curr = currentRef.current[id] ?? 0;
         const diff = target - curr;
-        if (Math.abs(diff) > 0.015) {
-          const val = curr + diff * lerpFactor;
-          currentRef.current[id] = val;
-          next[id] = val;
-          changed = true;
-        } else {
-          currentRef.current[id] = target;
-          next[id] = target;
+        const val = Math.abs(diff) > 0.02 ? curr + diff * lerpFactor : target;
+        currentRef.current[id] = val;
+
+        const carEl = carNodeRefs.current[id];
+        if (carEl) {
+          // GPU-composited translate3d keeps car aligned with finish strip without layout reflow
+          carEl.style.transform = `translate3d(-${val.toFixed(2)}%, -50%, 0)`;
+          carEl.style.left = `${val.toFixed(2)}%`;
         }
-      }
-      if (changed) {
-        setSmoothPositions(next);
+        const trailEl = trailNodeRefs.current[id];
+        if (trailEl) {
+          trailEl.style.transform = `scaleX(${Math.min(1, val / 100).toFixed(4)})`;
+        }
+        const pctEl = pctTextRefs.current[id];
+        if (pctEl) {
+          pctEl.textContent = `${Math.round(val)}%`;
+        }
       }
       rafId = requestAnimationFrame(tick);
     };
@@ -79,14 +85,17 @@ export const RaceTrack: React.FC<RaceTrackProps> = ({
   }, []);
 
   // Authoritative live ranking via single RaceRankingManager
-  const rankedList = RaceRankingManager.rankRacers(racers);
-  const rankedMap = rankedList.reduce<Record<string, { rank: number; isLast: boolean }>>((acc, r) => {
-    acc[r.id] = { rank: r.rank, isLast: r.isLast };
-    return acc;
-  }, {});
+  const { rankedMap } = useMemo(() => {
+    const rankedList = RaceRankingManager.rankRacers(racers);
+    const map = rankedList.reduce<Record<string, { rank: number; isLast: boolean }>>((acc, r) => {
+      acc[r.id] = { rank: r.rank, isLast: r.isLast };
+      return acc;
+    }, {});
+    return { rankedMap: map };
+  }, [racers]);
 
   const isCompactLanes = racers.length >= 6;
-  const laneHeight = isCompactLanes ? 'h-[52px] sm:h-[58px]' : 'h-[64px] sm:h-[74px]';
+  const laneHeight = isCompactLanes ? 'h-[44px] sm:h-[56px]' : 'h-[50px] sm:h-[70px]';
 
   return (
     <div className="panel relative overflow-hidden rounded-2xl">
@@ -131,7 +140,7 @@ export const RaceTrack: React.FC<RaceTrackProps> = ({
       {/* Main racing surface */}
       <div className="relative">
         {/* Distance markers bar */}
-        <div className="relative flex items-center border-b border-white/[0.05] bg-[#0b0d12] pl-[122px] sm:pl-[168px] pr-[34px] sm:pr-[52px] h-6 text-[10px] font-mono-telemetry text-zinc-500">
+        <div className="relative flex items-center border-b border-white/[0.05] bg-[#0b0d12] pl-[104px] sm:pl-[168px] pr-[26px] sm:pr-[52px] h-5 sm:h-6 text-[9px] sm:text-[10px] font-mono-telemetry text-zinc-500">
           <div className="relative w-full h-full flex items-center">
             {[
               { pct: 0, label: 'A' },
@@ -160,10 +169,7 @@ export const RaceTrack: React.FC<RaceTrackProps> = ({
         {/* Racing lanes */}
         <div className="relative divide-y divide-white/[0.07]">
           {racers.map((racer) => {
-            const visualProgress =
-              smoothPositions[racer.id] !== undefined
-                ? smoothPositions[racer.id]
-                : racer.progress;
+            const initialProgress = Math.max(0, Math.min(100, currentRef.current[racer.id] ?? racer.progress));
             const speedRatio =
               status === 'racing' && !racer.finished
                 ? Math.min(1, racer.wpm / 110)
@@ -187,7 +193,7 @@ export const RaceTrack: React.FC<RaceTrackProps> = ({
               >
                 {/* Left driver telemetry bay */}
                 <div
-                  className={`relative z-20 flex h-full w-[122px] sm:w-[168px] shrink-0 flex-col justify-center border-r border-white/[0.08] px-2.5 sm:px-3.5 ${
+                  className={`relative z-20 flex h-full w-[104px] sm:w-[168px] shrink-0 flex-col justify-center border-r border-white/[0.08] px-2 sm:px-3.5 ${
                     racer.isPlayer
                       ? 'bg-[#0c1a24]/95'
                       : racer.isGhost
@@ -235,13 +241,20 @@ export const RaceTrack: React.FC<RaceTrackProps> = ({
                         {formatTimeMs(racer.finishTimeMs)}
                       </span>
                     ) : (
-                      <span className="text-zinc-500">{Math.round(visualProgress)}%</span>
+                      <span
+                        ref={(el) => {
+                          pctTextRefs.current[racer.id] = el;
+                        }}
+                        className="text-zinc-500"
+                      >
+                        {Math.round(initialProgress)}%
+                      </span>
                     )}
                   </div>
                 </div>
 
                 {/* Running lane area */}
-                <div className="relative flex-1 h-full pr-[34px] sm:pr-[52px]">
+                <div className="relative flex-1 h-full pr-[26px] sm:pr-[52px]">
                   {/* Start line */}
                   <div
                     className="pointer-events-none absolute left-0 top-0 bottom-0 w-[3px]"
@@ -249,7 +262,7 @@ export const RaceTrack: React.FC<RaceTrackProps> = ({
                   />
 
                   {/* Vertical distance grid lines */}
-                  <div className="pointer-events-none absolute inset-y-0 left-0 right-[34px] sm:right-[52px]">
+                  <div className="pointer-events-none absolute inset-y-0 left-0 right-[26px] sm:right-[52px]">
                     {[25, 50, 75].map((pct) => (
                       <div
                         key={pct}
@@ -274,11 +287,14 @@ export const RaceTrack: React.FC<RaceTrackProps> = ({
                     }
                   />
 
-                  {/* Subtle progress glow trail */}
+                  {/* GPU-scaled progress glow trail (no width reflow!) */}
                   <div
-                    className="pointer-events-none absolute left-0 top-0 bottom-0 transition-opacity duration-200"
+                    ref={(el) => {
+                      trailNodeRefs.current[racer.id] = el;
+                    }}
+                    className="pointer-events-none absolute inset-0 origin-left will-change-transform"
                     style={{
-                      width: `${Math.min(100, visualProgress)}%`,
+                      transform: `scaleX(${Math.min(1, initialProgress / 100).toFixed(4)})`,
                       background: racer.isPlayer
                         ? `linear-gradient(90deg, transparent 0%, ${racer.car.bodyColor}18 85%, ${racer.car.bodyColor}38 100%)`
                         : `linear-gradient(90deg, transparent 0%, ${racer.car.bodyColor}10 90%, ${racer.car.bodyColor}22 100%)`,
@@ -288,10 +304,13 @@ export const RaceTrack: React.FC<RaceTrackProps> = ({
                   {/* Car positioning track (car nose aligns accurately with finish line at 100%) */}
                   <div className="relative h-full w-full">
                     <div
+                      ref={(el) => {
+                        carNodeRefs.current[racer.id] = el;
+                      }}
                       className="absolute top-1/2 z-10 will-change-transform"
                       style={{
-                        left: `${visualProgress}%`,
-                        transform: `translate(-${visualProgress}%, -50%)`,
+                        left: `${initialProgress.toFixed(2)}%`,
+                        transform: `translate3d(-${initialProgress.toFixed(2)}%, -50%, 0)`,
                       }}
                     >
                       {speedRatio > 0.45 && !racer.isGhost && (
@@ -371,3 +390,5 @@ export const RaceTrack: React.FC<RaceTrackProps> = ({
     </div>
   );
 };
+
+export const RaceTrack = React.memo(RaceTrackComponent);

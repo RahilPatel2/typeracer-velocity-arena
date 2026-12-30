@@ -240,7 +240,7 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="carbon-bg min-h-screen flex flex-col">
+    <div className="carbon-bg min-h-[100dvh] flex flex-col">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[#00e5ff] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#08090c]"
@@ -263,7 +263,7 @@ export const App: React.FC = () => {
       <main
         key={authUser.id}
         id="main-content"
-        className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8"
+        className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-3 py-4 sm:px-6 sm:py-8"
       >
         <ErrorBoundary resetKey={activeView} onReturnHome={() => navigate('home')}>
         <AnimatePresence mode="wait">
@@ -402,7 +402,7 @@ export const App: React.FC = () => {
         </ErrorBoundary>
       </main>
 
-      <footer className="mt-12 border-t border-white/[0.05] py-5 text-center text-[11px] font-mono-telemetry text-zinc-600">
+      <footer className="safe-bottom mt-8 sm:mt-12 border-t border-white/[0.05] py-4 sm:py-5 text-center text-[10px] sm:text-[11px] font-mono-telemetry text-zinc-600">
         TYPERACER · VELOCITY ARENA · UNIVERSAL RACING SYSTEM ·{' '}
         <button
           type="button"

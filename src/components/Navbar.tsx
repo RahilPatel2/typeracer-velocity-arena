@@ -52,7 +52,7 @@ const isNavItemActive = (itemId: PageView, activeView: PageView): boolean => {
   return false;
 };
 
-export const Navbar: React.FC<NavbarProps> = ({
+const NavbarComponent: React.FC<NavbarProps> = ({
   activeView,
   onNavigate,
   settings,
@@ -64,20 +64,20 @@ export const Navbar: React.FC<NavbarProps> = ({
   onDeleteAccount,
   onOpenPrivacy,
 }) => {
-
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#08090c]/88 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+    <header className="safe-top sticky top-0 z-40 border-b border-white/[0.06] bg-[#08090c]/95 md:bg-[#08090c]/88 md:backdrop-blur-xl">
+      <div className="mx-auto flex h-12 sm:h-16 max-w-7xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
         {/* Brand */}
         <button
+          type="button"
           onClick={() => onNavigate('home')}
-          className="group flex items-center gap-2.5 text-left shrink-0"
+          className="group flex items-center gap-2 text-left shrink-0"
         >
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#00e5ff] to-[#0284c7] shadow-[0_0_20px_rgba(0,229,255,0.28)] transition-transform duration-200 group-hover:scale-105">
-            <Gauge className="h-5 w-5 text-[#08090c]" />
+          <div className="relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg sm:rounded-xl bg-gradient-to-br from-[#00e5ff] to-[#0284c7] shadow-[0_0_16px_rgba(0,229,255,0.25)] transition-transform duration-200 group-hover:scale-105">
+            <Gauge className="h-4 w-4 sm:h-5 sm:w-5 text-[#08090c]" />
           </div>
           <div className="leading-tight">
-            <div className="font-display text-base font-bold tracking-tight text-white">
+            <div className="font-display text-sm sm:text-base font-bold tracking-tight text-white">
               TYPE<span className="text-[#00e5ff]">RACER</span>
             </div>
             <div className="hidden sm:block text-[9px] font-mono-telemetry uppercase tracking-[0.22em] text-zinc-500">
@@ -142,7 +142,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Scrollable tablet/mobile nav */}
       <nav
         aria-label="Mobile navigation"
-        className="flex xl:hidden overflow-x-auto gap-1 border-t border-white/[0.05] px-3 py-1.5 no-scrollbar"
+        className="flex xl:hidden flex-nowrap overflow-x-auto gap-1.5 border-t border-white/[0.05] px-3 py-1.5 no-scrollbar"
       >
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const active = isNavItemActive(id, activeView);
@@ -152,11 +152,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               aria-current={active ? 'page' : undefined}
               onClick={() => onNavigate(id)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
-                active ? 'bg-[#00e5ff]/15 text-[#00e5ff]' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
+              className={`flex shrink-0 items-center gap-1.5 min-h-[36px] rounded-lg px-3 text-[11px] font-medium whitespace-nowrap transition ${
+                active ? 'bg-[#00e5ff]/15 text-[#00e5ff] shadow-[inset_0_0_0_1px_rgba(0,229,255,0.3)]' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
               }`}
             >
-              <Icon className="h-3 w-3" />
+              <Icon className="h-3.5 w-3.5 shrink-0" />
               {label}
             </button>
           );
@@ -165,3 +165,5 @@ export const Navbar: React.FC<NavbarProps> = ({
     </header>
   );
 };
+
+export const Navbar = React.memo(NavbarComponent);
