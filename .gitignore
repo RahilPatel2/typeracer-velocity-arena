@@ -28,3 +28,8 @@ Thumbs.db
 # Coverage / temp test output
 coverage/
 tmp/
+
+# Local SQLite database (user data)
+data/*.db
+data/*.db-wal
+data/*.db-shm
