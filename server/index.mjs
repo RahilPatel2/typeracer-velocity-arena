@@ -6,6 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createDatabase } from './db.mjs';
 import { createAuthHandlers, createRateLimiter } from './auth.mjs';
+import { createPrivateStoryHandlers } from './privateStory.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -287,7 +288,9 @@ const DATABASE_PATH = process.env.DATABASE_PATH
 
 const authStore = createDatabase(DATABASE_PATH);
 const authHandlers = createAuthHandlers(authStore);
+const privateStoryHandlers = createPrivateStoryHandlers(authStore, authHandlers);
 const authRateLimiter = createRateLimiter({ windowMs: 60_000, max: 30 });
+const unlockRateLimiter = createRateLimiter({ windowMs: 15 * 60_000, max: 5 });
 
 const sessionCleanupInterval = setInterval(() => {
   try {
@@ -300,17 +303,74 @@ if (typeof sessionCleanupInterval.unref === 'function') {
   sessionCleanupInterval.unref();
 }
 
+const SITE_URL = String(process.env.SITE_URL || 'https://typeracer-velocity-arena.example.com').replace(/\/+$/, '');
+const configuredAllowedOrigins =
+  CLIENT_ORIGIN === '*'
+    ? new Set()
+    : new Set(CLIENT_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean));
+
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+
+// Enforce HTTPS in production behind TLS proxy (exempt health check)
+app.use((req, res, next) => {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    req.path !== '/api/health' &&
+    req.headers['x-forwarded-proto'] &&
+    String(req.headers['x-forwarded-proto']).split(',')[0].trim() !== 'https'
+  ) {
+    res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+    return;
+  }
+  next();
+});
 
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+  );
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
   if (req.path.startsWith('/api/') || req.path.startsWith('/private') || req.query?.room) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  }
+  if (req.path.startsWith('/api/auth/') || req.path.startsWith('/api/private/')) {
+    res.setHeader('Cache-Control', 'no-store');
+  }
+  next();
+});
+
+// CSRF protection: verify Origin matches Host or explicit CLIENT_ORIGIN allowlist on state-changing API routes
+app.use('/api', (req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+    next();
+    return;
+  }
+  const origin = req.headers.origin;
+  if (!origin) {
+    next();
+    return;
+  }
+  try {
+    const parsedOrigin = new URL(String(origin));
+    const hostHeader = String(req.headers.host || '').toLowerCase();
+    const sameHost = parsedOrigin.host.toLowerCase() === hostHeader;
+    const allowlisted = configuredAllowedOrigins.has(String(origin));
+    if (!sameHost && !allowlisted) {
+      res.status(403).json({ error: 'Cross-origin request denied.' });
+      return;
+    }
+  } catch {
+    res.status(403).json({ error: 'Invalid request origin.' });
+    return;
   }
   next();
 });
@@ -318,10 +378,9 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '16kb' }));
 
 if (CLIENT_ORIGIN !== '*') {
-  const allowedOrigins = new Set(CLIENT_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean));
   app.use((req, res, next) => {
     const origin = req.headers.origin;
-    if (typeof origin === 'string' && allowedOrigins.has(origin)) {
+    if (typeof origin === 'string' && configuredAllowedOrigins.has(origin)) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -336,6 +395,36 @@ if (CLIENT_ORIGIN !== '*') {
   });
 }
 
+app.get('/robots.txt', (_req, res) => {
+  res.type('text/plain').send(
+    [
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /api/',
+      'Disallow: /private',
+      'Disallow: /rooms/',
+      'Disallow: /profile',
+      'Disallow: /account',
+      '',
+      `Sitemap: ${SITE_URL}/sitemap.xml`,
+      '',
+    ].join('\n')
+  );
+});
+
+app.get('/sitemap.xml', (_req, res) => {
+  const urls = ['/', '/#race-arena', '/#speed-test', '/#single-word', '/#letter-reflex', '/#vs-bots'];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+    .map(
+      (u, idx) =>
+        `  <url>\n    <loc>${SITE_URL}${u}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>${
+          idx === 0 ? '1.0' : idx <= 2 ? '0.9' : '0.8'
+        }</priority>\n  </url>`
+    )
+    .join('\n')}\n</urlset>\n`;
+  res.type('application/xml').send(xml);
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', rooms: rooms.size, uptimeSec: Math.round(process.uptime()) });
 });
@@ -345,6 +434,10 @@ app.get('/api/auth/session', authHandlers.getSession);
 app.post('/api/auth/logout', authHandlers.logout);
 app.patch('/api/auth/profile', authHandlers.updateProfile);
 app.delete('/api/auth/account', authHandlers.deleteAccount);
+
+app.get('/api/private/story', privateStoryHandlers.getStory);
+app.get('/api/private/story/:id', privateStoryHandlers.getStory);
+app.post('/api/private/story/unlock', unlockRateLimiter, privateStoryHandlers.unlockWithInvite);
 
 app.get('/api/rooms/:code/exists', (req, res) => {
   const code = normalizeRoomCode(req.params.code);

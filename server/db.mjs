@@ -61,6 +61,17 @@ export function createDatabase(dbPath) {
       created_at INTEGER NOT NULL,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS private_story_access (
+      user_id TEXT PRIMARY KEY,
+      source TEXT NOT NULL CHECK (source IN ('allowlist', 'invite')),
+      granted_at INTEGER NOT NULL,
+      first_seen_at INTEGER,
+      last_served_at INTEGER,
+      seen_count INTEGER NOT NULL DEFAULT 0,
+      request_count INTEGER NOT NULL DEFAULT 0,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
   `);
 
   const statements = {
@@ -119,6 +130,21 @@ export function createDatabase(dbPath) {
     revokeSession: db.prepare('UPDATE sessions SET revoked_at = ? WHERE id = ?'),
     deleteExpiredSessions: db.prepare('DELETE FROM sessions WHERE expires_at <= ? OR revoked_at IS NOT NULL'),
     listIndexes: db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'"),
+
+    findPrivateStoryAccess: db.prepare('SELECT * FROM private_story_access WHERE user_id = ? LIMIT 1'),
+    upsertPrivateStoryGrant: db.prepare(`
+      INSERT INTO private_story_access (user_id, source, granted_at, first_seen_at, last_served_at, seen_count, request_count)
+      VALUES (?, ?, ?, NULL, NULL, 0, 0)
+      ON CONFLICT(user_id) DO NOTHING
+    `),
+    bumpPrivateStoryRequest: db.prepare(`
+      UPDATE private_story_access SET request_count = ? WHERE user_id = ?
+    `),
+    markPrivateStoryServed: db.prepare(`
+      UPDATE private_story_access
+      SET first_seen_at = ?, last_served_at = ?, seen_count = ?, request_count = ?
+      WHERE user_id = ?
+    `),
   };
 
   return {
