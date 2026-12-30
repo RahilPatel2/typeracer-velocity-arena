@@ -223,7 +223,7 @@ export const App: React.FC = () => {
 
   if (authLoading) {
     return (
-      <div className="carbon-bg min-h-screen flex flex-col items-center justify-center gap-4 text-center px-4">
+      <div className="carbon-bg min-h-[100dvh] flex flex-col items-center justify-center gap-4 text-center px-4">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00e5ff] to-[#0284c7] shadow-[0_0_24px_rgba(0,229,255,0.3)]">
           <Gauge className="h-6 w-6 text-[#08090c]" />
         </div>
