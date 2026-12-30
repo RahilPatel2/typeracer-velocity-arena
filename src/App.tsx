@@ -25,6 +25,7 @@ import {
   saveSettings,
 } from './utils/storage';
 import { soundEngine } from './utils/sound';
+import { apiUrl } from './utils/api';
 import { applySeoMeta } from './utils/seo';
 import type { AuthSessionInfo, AuthUser } from './utils/authValidation';
 import type {
@@ -67,7 +68,7 @@ export const App: React.FC = () => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/auth/session', {
+        const res = await fetch(apiUrl('/api/auth/session'), {
           method: 'GET',
           credentials: 'include',
         });
@@ -112,7 +113,7 @@ export const App: React.FC = () => {
 
   const handleUpdateName = useCallback(async (fullName: string) => {
     try {
-      const res = await fetch('/api/auth/profile', {
+      const res = await fetch(apiUrl('/api/auth/profile'), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -134,7 +135,7 @@ export const App: React.FC = () => {
 
   const handleLogout = useCallback(async () => {
     try {
-      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      await fetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' });
     } catch {
       // Clear local auth view state even if network call fails
     }
@@ -145,7 +146,7 @@ export const App: React.FC = () => {
 
   const handleDeleteAccount = useCallback(async () => {
     try {
-      const res = await fetch('/api/auth/account', {
+      const res = await fetch(apiUrl('/api/auth/account'), {
         method: 'DELETE',
         credentials: 'include',
       });

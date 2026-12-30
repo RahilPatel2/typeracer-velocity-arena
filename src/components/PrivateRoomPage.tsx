@@ -187,14 +187,16 @@ export const PrivateRoomPage: React.FC<PrivateRoomPageProps> = ({
   swEngineRef.current = swEngine;
 
   const socketUrl = useMemo(() => {
-    const envUrl = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SOCKET_URL;
-    return envUrl && envUrl.trim().length > 0 ? envUrl.trim() : undefined;
+    const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+    const raw = env?.VITE_SOCKET_URL || env?.VITE_API_URL || '';
+    return raw.trim().length > 0 ? raw.trim().replace(/\/+$/, '') : undefined;
   }, []);
 
   useEffect(() => {
     const socket = io(socketUrl, {
       path: '/socket.io',
       transports: ['websocket', 'polling'],
+      withCredentials: true,
       reconnectionAttempts: 5,
       timeout: 5000,
     });

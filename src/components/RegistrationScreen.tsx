@@ -22,6 +22,7 @@ import {
   type AuthUser,
   type RegistrationErrors,
 } from '../utils/authValidation';
+import { apiUrl } from '../utils/api';
 import { PrivacyPolicyModal } from './PrivacyPolicyModal';
 import { PublicModesOverview } from './PublicModesOverview';
 
@@ -73,7 +74,7 @@ export const RegistrationScreen: React.FC<RegistrationScreenProps> = ({ onRegist
     setSubmitting(true);
 
     try {
-      const response = await fetch('/api/auth/register', {
+      const response = await fetch(apiUrl('/api/auth/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

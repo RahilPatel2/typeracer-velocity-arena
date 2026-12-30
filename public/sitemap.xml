@@ -1,32 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://typeracer-velocity-arena.example.com/</loc>
+    <loc>https://typeracer-velocity-arena.rahilpatel5182.workers.dev/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://typeracer-velocity-arena.example.com/#race-arena</loc>
+    <loc>https://typeracer-velocity-arena.rahilpatel5182.workers.dev/#race-arena</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://typeracer-velocity-arena.example.com/#speed-test</loc>
+    <loc>https://typeracer-velocity-arena.rahilpatel5182.workers.dev/#speed-test</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://typeracer-velocity-arena.example.com/#single-word</loc>
+    <loc>https://typeracer-velocity-arena.rahilpatel5182.workers.dev/#single-word</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://typeracer-velocity-arena.example.com/#letter-reflex</loc>
+    <loc>https://typeracer-velocity-arena.rahilpatel5182.workers.dev/#letter-reflex</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://typeracer-velocity-arena.example.com/#vs-bots</loc>
+    <loc>https://typeracer-velocity-arena.rahilpatel5182.workers.dev/#vs-bots</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

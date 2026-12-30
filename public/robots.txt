@@ -6,4 +6,4 @@ Disallow: /rooms/
 Disallow: /profile
 Disallow: /account
 
-Sitemap: https://typeracer-velocity-arena.example.com/sitemap.xml
+Sitemap: https://typeracer-velocity-arena.rahilpatel5182.workers.dev/sitemap.xml

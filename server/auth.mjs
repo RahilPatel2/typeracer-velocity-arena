@@ -45,15 +45,33 @@ export function shouldUseSecureCookie(req) {
   return false;
 }
 
+export function getCookieSameSite() {
+  const raw = String(process.env.COOKIE_SAMESITE || '').trim().toLowerCase();
+  if (raw === 'none') return 'None';
+  if (raw === 'strict') return 'Strict';
+  if (raw === 'lax') return 'Lax';
+  // Automatically use SameSite=None when a separate HTTPS frontend origin is configured in production
+  const hasCrossOrigin =
+    Boolean(process.env.CLIENT_ORIGIN) &&
+    process.env.CLIENT_ORIGIN !== '*' &&
+    !String(process.env.CLIENT_ORIGIN).includes('localhost');
+  if (process.env.NODE_ENV === 'production' && hasCrossOrigin) {
+    return 'None';
+  }
+  return 'Lax';
+}
+
 export function buildSessionCookie(token, maxAgeSeconds, secure) {
+  const sameSite = getCookieSameSite();
+  const mustBeSecure = secure || sameSite === 'None';
   const parts = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
     'Path=/',
     'HttpOnly',
-    'SameSite=Lax',
+    `SameSite=${sameSite}`,
     `Max-Age=${Math.max(0, Math.floor(maxAgeSeconds))}`,
   ];
-  if (secure) parts.push('Secure');
+  if (mustBeSecure) parts.push('Secure');
   return parts.join('; ');
 }
 

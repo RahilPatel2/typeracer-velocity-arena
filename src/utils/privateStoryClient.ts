@@ -1,3 +1,5 @@
+import { apiUrl } from './api';
+
 export interface PrivateStoryParagraph {
   id: string;
   category: string;
@@ -30,7 +32,7 @@ export async function fetchPrivateStoryParagraph(
       lines: String(Math.max(1, Math.min(10, Math.round(lines || 4)))),
       mode,
     });
-    const res = await fetch(`/api/private/story?${params.toString()}`, {
+    const res = await fetch(apiUrl(`/api/private/story?${params.toString()}`), {
       method: 'GET',
       credentials: 'include',
       cache: 'no-store',
@@ -52,7 +54,7 @@ export async function markPrivateStoryCompleted(
   id: string
 ): Promise<PrivateStoryCompletionResult | null> {
   try {
-    const res = await fetch('/api/private/story/complete', {
+    const res = await fetch(apiUrl('/api/private/story/complete'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',

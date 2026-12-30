@@ -325,7 +325,7 @@ if (typeof sessionCleanupInterval.unref === 'function') {
   sessionCleanupInterval.unref();
 }
 
-const SITE_URL = String(process.env.SITE_URL || 'https://typeracer-velocity-arena.example.com').replace(/\/+$/, '');
+const SITE_URL = String(process.env.SITE_URL || 'https://typeracer-velocity-arena.rahilpatel5182.workers.dev').replace(/\/+$/, '');
 const configuredAllowedOrigins =
   CLIENT_ORIGIN === '*'
     ? new Set()

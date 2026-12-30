@@ -129,6 +129,6 @@ export function applySeoMeta(view: PageView) {
   const origin =
     typeof window !== 'undefined' && window.location.origin
       ? window.location.origin
-      : 'https://typeracer-velocity-arena.example.com';
+      : 'https://typeracer-velocity-arena.rahilpatel5182.workers.dev';
   upsertCanonical(`${origin}${cfg.canonicalPath}`);
 }
