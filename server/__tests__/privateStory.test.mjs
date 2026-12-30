@@ -22,6 +22,7 @@ function startTestServer(dbPath) {
   const app = express();
   app.use(express.json());
   app.post('/api/auth/register', authHandlers.register);
+  app.get('/api/private/story/status', storyHandlers.getStatus);
   app.get('/api/private/story', storyHandlers.getStory);
   app.get('/api/private/story/:id', storyHandlers.getStory);
   app.post('/api/private/story/unlock', storyHandlers.unlockWithInvite);
@@ -143,6 +144,23 @@ describe('private personalized paragraph authorization', () => {
     });
     expect(attempt2.status).toBe(404);
     expect((await attempt2.text()).includes('Rahil Pambhar')).toBe(false);
+
+    const statusAttempt = await fetch(`${ctx.baseUrl}/api/private/story/status`, {
+      headers: { Cookie: imposter.cookie },
+    });
+    expect(statusAttempt.status).toBe(404);
+  });
+
+  it('seeds private_paragraphs idempotently without duplicating on restart', () => {
+    const before = ctx.store.db.prepare('SELECT COUNT(*) AS c FROM private_paragraphs').get();
+    expect(before.c).toBe(1);
+    const row = ctx.store.statements.findPrivateParagraphById.get(PRIVATE_STORY_ID);
+    expect(row.visibility).toBe('private');
+    expect(row.text).toContain('Maitri Dave');
+
+    createPrivateStoryHandlers(ctx.store, { resolveAuthenticatedSession: () => null });
+    const after = ctx.store.db.prepare('SELECT COUNT(*) AS c FROM private_paragraphs').get();
+    expect(after.c).toBe(1);
   });
 
   it('serves story to allowlisted authorized recipient with cooldown and checks multi-player racing guard', async () => {
@@ -169,15 +187,29 @@ describe('private personalized paragraph authorization', () => {
     expect(body1.entry.text).toContain('Rahil Pambhar');
     expect(body1.entry.text).toContain('Happy life.');
 
-    // Subsequent immediate calls respect cooldown so it stays special
+    // Subsequent immediate auto-calls respect cooldown so it stays special
     const second = await fetch(`${ctx.baseUrl}/api/private/story?lines=4&mode=race`, {
       headers: { Cookie: maitri.cookie },
     });
     expect((await second.json()).available).toBe(false);
 
+    // Explicit selection (?select=1) and status endpoint always allow authorized user
+    const statusOk = await fetch(`${ctx.baseUrl}/api/private/story/status`, {
+      headers: { Cookie: maitri.cookie },
+    });
+    expect(statusOk.status).toBe(200);
+    expect((await statusOk.json()).available).toBe(true);
+
+    const explicit = await fetch(`${ctx.baseUrl}/api/private/story?lines=4&mode=practice&select=1`, {
+      headers: { Cookie: maitri.cookie },
+    });
+    expect((await explicit.json()).available).toBe(true);
+
     // Multi-player guard blocks story when ANY racer is unauthorized
     expect(ctx.storyHandlers.areAllUsersAuthorized([maitri.user.id])).toBe(true);
     expect(ctx.storyHandlers.areAllUsersAuthorized([maitri.user.id, other.user.id])).toBe(false);
+    expect(ctx.storyHandlers.getAuthorizedParagraphForRoom([maitri.user.id], 6)).toContain('Maitri Dave');
+    expect(ctx.storyHandlers.getAuthorizedParagraphForRoom([maitri.user.id, other.user.id], 6)).toBeNull();
   });
 
   it('supports owner-controlled invite code unlock with strict validation', async () => {
