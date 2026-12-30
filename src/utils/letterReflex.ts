@@ -1,6 +1,7 @@
 import { BOT_PERSONALITIES, type BotPersonalityId } from '../engine/botPersonalities';
 import { DIFFICULTY_CONFIG } from '../engine/difficultyConfig';
 import { createSeededRng } from '../engine/raceCore';
+import { getScopedKey } from './storageScope';
 import type { BotDifficulty, CarCustomization, LetterCaseMode, LetterDurationSec } from '../types';
 
 export const FULL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -61,7 +62,7 @@ export interface LetterReflexPersonalRecords {
   totalTests: number;
 }
 
-const REFLEX_HISTORY_KEY = 'typeracer_letter_reflex_v1';
+const REFLEX_HISTORY_KEY_BASE = 'typeracer_letter_reflex_v2';
 
 export function buildActiveAlphabet(
   caseMode: LetterCaseMode,
@@ -114,8 +115,10 @@ export function isIgnoredReflexKey(e: KeyboardEvent): boolean {
 }
 
 export function loadReflexHistory(): LetterReflexAttempt[] {
+  const key = getScopedKey(REFLEX_HISTORY_KEY_BASE);
+  if (!key) return [];
   try {
-    const raw = localStorage.getItem(REFLEX_HISTORY_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as LetterReflexAttempt[]) : [];
@@ -125,10 +128,12 @@ export function loadReflexHistory(): LetterReflexAttempt[] {
 }
 
 export function saveReflexAttempt(attempt: LetterReflexAttempt): LetterReflexAttempt[] {
+  const key = getScopedKey(REFLEX_HISTORY_KEY_BASE);
+  if (!key) return [];
   const existing = loadReflexHistory();
   const updated = [attempt, ...existing].slice(0, 80);
   try {
-    localStorage.setItem(REFLEX_HISTORY_KEY, JSON.stringify(updated));
+    localStorage.setItem(key, JSON.stringify(updated));
   } catch {
     // Ignore storage quota issues
   }
@@ -136,8 +141,10 @@ export function saveReflexAttempt(attempt: LetterReflexAttempt): LetterReflexAtt
 }
 
 export function clearReflexHistory(): LetterReflexAttempt[] {
+  const key = getScopedKey(REFLEX_HISTORY_KEY_BASE);
+  if (!key) return [];
   try {
-    localStorage.removeItem(REFLEX_HISTORY_KEY);
+    localStorage.removeItem(key);
   } catch {
     // Ignore
   }

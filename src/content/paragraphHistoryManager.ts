@@ -1,3 +1,5 @@
+import { getActiveStorageUser, getScopedKey } from '../utils/storageScope';
+
 export type StrictLibraryDifficulty = 'easy' | 'medium' | 'hard';
 
 export interface CompetitionHistoryEntry {
@@ -18,10 +20,10 @@ export interface PersistedContentHistory {
   competitionHistory: CompetitionHistoryEntry[];
 }
 
-const STORAGE_KEY = 'typeracer_strict_dsa_history_v2';
-const IDB_NAME = 'typeracer_dsa_content_db_v2';
+// Versioned base key & DB name (never reads legacy shared un-scoped v2 data)
+const STORAGE_KEY_BASE = 'typeracer_strict_dsa_history_v3';
+const IDB_NAME = 'typeracer_dsa_content_db_v3';
 const IDB_STORE = 'history';
-const IDB_KEY = 'main';
 
 function emptyHistory(): PersistedContentHistory {
   return {
@@ -38,11 +40,13 @@ function emptyHistory(): PersistedContentHistory {
 }
 
 let memoryState: PersistedContentHistory | null = null;
+let memoryUserId: string | null = null;
 
 function readLocalFallback(): PersistedContentHistory {
-  if (typeof window === 'undefined' || !window.localStorage) return emptyHistory();
+  const key = getScopedKey(STORAGE_KEY_BASE);
+  if (!key || typeof window === 'undefined' || !window.localStorage) return emptyHistory();
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return emptyHistory();
     const parsed = JSON.parse(raw) as Partial<PersistedContentHistory>;
     return {
@@ -58,16 +62,23 @@ function readLocalFallback(): PersistedContentHistory {
 }
 
 function writeLocalFallback(state: PersistedContentHistory) {
-  if (typeof window === 'undefined' || !window.localStorage) return;
+  const key = getScopedKey(STORAGE_KEY_BASE);
+  if (!key || typeof window === 'undefined' || !window.localStorage) return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(key, JSON.stringify(state));
   } catch {
     // Ignore storage quota errors
   }
 }
 
+function getScopedIdbKey(): string | null {
+  const uid = getActiveStorageUser();
+  return uid ? `user_${uid}` : null;
+}
+
 function writeIndexedDB(state: PersistedContentHistory) {
-  if (typeof window === 'undefined' || !('indexedDB' in window)) return;
+  const idbKey = getScopedIdbKey();
+  if (!idbKey || typeof window === 'undefined' || !('indexedDB' in window)) return;
   try {
     const req = window.indexedDB.open(IDB_NAME, 1);
     req.onupgradeneeded = () => {
@@ -80,7 +91,7 @@ function writeIndexedDB(state: PersistedContentHistory) {
       try {
         const db = req.result;
         const tx = db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).put(state, IDB_KEY);
+        tx.objectStore(IDB_STORE).put(state, idbKey);
       } catch {
         // Ignore IDB write failures
       }
@@ -90,8 +101,10 @@ function writeIndexedDB(state: PersistedContentHistory) {
   }
 }
 
-// Hydrate from IndexedDB asynchronously on boot (keeps localStorage backup aligned)
-if (typeof window !== 'undefined' && 'indexedDB' in window) {
+function hydrateActiveUserFromIdb() {
+  const expectedUid = getActiveStorageUser();
+  const idbKey = getScopedIdbKey();
+  if (!expectedUid || !idbKey || typeof window === 'undefined' || !('indexedDB' in window)) return;
   try {
     const req = window.indexedDB.open(IDB_NAME, 1);
     req.onupgradeneeded = () => {
@@ -104,12 +117,13 @@ if (typeof window !== 'undefined' && 'indexedDB' in window) {
       try {
         const db = req.result;
         const tx = db.transaction(IDB_STORE, 'readonly');
-        const getReq = tx.objectStore(IDB_STORE).get(IDB_KEY);
+        const getReq = tx.objectStore(IDB_STORE).get(idbKey);
         getReq.onsuccess = () => {
+          // Abort if user switched accounts before async IDB read finished
+          if (getActiveStorageUser() !== expectedUid) return;
           const val = getReq.result as PersistedContentHistory | undefined;
           if (val && Array.isArray(val.usedLineHashes)) {
             const curr = getState();
-            // Merge so nothing recorded before IDB hydrate is ever lost
             memoryState = {
               usedParagraphIds: Array.from(new Set([...val.usedParagraphIds, ...curr.usedParagraphIds])),
               usedParagraphHashes: Array.from(new Set([...val.usedParagraphHashes, ...curr.usedParagraphHashes])),
@@ -146,13 +160,30 @@ if (typeof window !== 'undefined' && 'indexedDB' in window) {
 }
 
 function getState(): PersistedContentHistory {
-  if (!memoryState) {
+  const uid = getActiveStorageUser();
+  if (!uid) {
+    memoryState = null;
+    memoryUserId = null;
+    return emptyHistory();
+  }
+  if (!memoryState || memoryUserId !== uid) {
+    memoryUserId = uid;
     memoryState = readLocalFallback();
   }
   return memoryState;
 }
 
 export const paragraphHistoryManager = {
+  /** Resets in-memory history cache on login/logout and hydrates only the new user's IDB slot. */
+  switchUser() {
+    memoryState = null;
+    memoryUserId = getActiveStorageUser();
+    if (memoryUserId) {
+      memoryState = readLocalFallback();
+      hydrateActiveUserFromIdb();
+    }
+  },
+
   getSets() {
     const s = getState();
     return {
@@ -171,6 +202,7 @@ export const paragraphHistoryManager = {
     category: string;
     mode: 'practice' | 'race' | 'private';
   }) {
+    if (!getActiveStorageUser()) return;
     const s = getState();
     if (!s.usedParagraphIds.includes(entry.id)) {
       s.usedParagraphIds.push(entry.id);
@@ -218,6 +250,10 @@ export const paragraphHistoryManager = {
   },
 
   resetAll() {
+    if (!getActiveStorageUser()) {
+      memoryState = emptyHistory();
+      return;
+    }
     memoryState = emptyHistory();
     writeLocalFallback(memoryState);
     writeIndexedDB(memoryState);

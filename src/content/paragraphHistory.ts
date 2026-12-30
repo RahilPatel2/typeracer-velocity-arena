@@ -1,4 +1,6 @@
-const HISTORY_KEY = 'typeracer_dsa_paragraph_history_v2';
+import { getScopedKey } from '../utils/storageScope';
+
+const HISTORY_KEY_BASE = 'typeracer_dsa_paragraph_history_v3';
 const DEFAULT_WINDOW = 22;
 const CATEGORY_WINDOW = 4;
 
@@ -8,11 +10,12 @@ interface StoredHistory {
 }
 
 function readStored(): StoredHistory {
-  if (typeof window === 'undefined' || !window.localStorage) {
+  const key = getScopedKey(HISTORY_KEY_BASE);
+  if (!key || typeof window === 'undefined' || !window.localStorage) {
     return { ids: [], categories: [] };
   }
   try {
-    const raw = window.localStorage.getItem(HISTORY_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return { ids: [], categories: [] };
     const parsed = JSON.parse(raw) as Partial<StoredHistory>;
     return {
@@ -25,9 +28,10 @@ function readStored(): StoredHistory {
 }
 
 function writeStored(data: StoredHistory) {
-  if (typeof window === 'undefined' || !window.localStorage) return;
+  const key = getScopedKey(HISTORY_KEY_BASE);
+  if (!key || typeof window === 'undefined' || !window.localStorage) return;
   try {
-    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(data));
+    window.localStorage.setItem(key, JSON.stringify(data));
   } catch {
     // Ignore storage quota issues
   }

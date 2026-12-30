@@ -19,11 +19,14 @@ import { GaragePage } from './components/GaragePage';
 import {
   clearHistory,
   computeStats,
+  getCleanDefaultSettings,
   loadHistory,
   loadSettings,
   saveGameRecord,
   saveSettings,
 } from './utils/storage';
+import { setActiveStorageUser } from './utils/storageScope';
+import { paragraphHistoryManager } from './content/paragraphHistoryManager';
 import { soundEngine } from './utils/sound';
 import { apiUrl } from './utils/api';
 import { applySeoMeta } from './utils/seo';
@@ -56,13 +59,34 @@ export const App: React.FC = () => {
   const [universalViewType, setUniversalViewType] = useState<'practice' | 'race'>('race');
   const [swRaceWithBots, setSwRaceWithBots] = useState(false);
 
-  const [settings, setSettings] = useState<PlayerSettings>(() => loadSettings());
-  const [history, setHistory] = useState<GameRecord[]>(() => loadHistory());
+  const [settings, setSettings] = useState<PlayerSettings>(() => getCleanDefaultSettings('Driver'));
+  const [history, setHistory] = useState<GameRecord[]>([]);
 
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authSession, setAuthSession] = useState<AuthSessionInfo | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+
+  const loadUserScopedState = useCallback((user: AuthUser) => {
+    setActiveStorageUser(user.id);
+    paragraphHistoryManager.switchUser();
+    const userSettings = loadSettings();
+    setSettings({
+      ...userSettings,
+      playerName: user.fullName,
+    });
+    setHistory(loadHistory());
+  }, []);
+
+  const resetUserScopedState = useCallback(() => {
+    setActiveStorageUser(null);
+    paragraphHistoryManager.switchUser();
+    setHistory([]);
+    setSettings(getCleanDefaultSettings('Driver'));
+    setAuthUser(null);
+    setAuthSession(null);
+    setActiveView('home');
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,12 +99,10 @@ export const App: React.FC = () => {
         if (!cancelled && res.ok) {
           const data = await res.json();
           if (data?.authenticated && data?.user) {
-            setAuthUser(data.user as AuthUser);
+            const user = data.user as AuthUser;
+            setAuthUser(user);
             setAuthSession((data.session as AuthSessionInfo) || null);
-            setSettings((prev) => ({
-              ...prev,
-              playerName: data.user.fullName,
-            }));
+            loadUserScopedState(user);
           }
         }
       } catch {
@@ -92,12 +114,14 @@ export const App: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadUserScopedState]);
 
   useEffect(() => {
     soundEngine.configure(settings.soundEnabled, settings.typingSoundEnabled);
-    saveSettings(settings);
-  }, [settings]);
+    if (authUser) {
+      saveSettings(settings);
+    }
+  }, [settings, authUser]);
 
   useEffect(() => {
     applySeoMeta(authUser ? activeView : 'home');
@@ -106,10 +130,10 @@ export const App: React.FC = () => {
   const handleRegistered = useCallback((user: AuthUser, session: AuthSessionInfo) => {
     setAuthUser(user);
     setAuthSession(session);
-    setSettings((prev) => ({ ...prev, playerName: user.fullName }));
+    loadUserScopedState(user);
     setActiveView((curr) => (curr === 'private' && initialInviteCode ? 'private' : 'home'));
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [initialInviteCode]);
+  }, [initialInviteCode, loadUserScopedState]);
 
   const handleUpdateName = useCallback(async (fullName: string) => {
     try {
@@ -139,11 +163,8 @@ export const App: React.FC = () => {
     } catch {
       // Clear local auth view state even if network call fails
     }
-    setAuthUser(null);
-    setAuthSession(null);
-    setActiveView('home');
-    setSettings((prev) => ({ ...prev, playerName: 'Driver' }));
-  }, []);
+    resetUserScopedState();
+  }, [resetUserScopedState]);
 
   const handleDeleteAccount = useCallback(async () => {
     try {
@@ -152,15 +173,12 @@ export const App: React.FC = () => {
         credentials: 'include',
       });
       if (res.ok || res.status === 401) {
-        setAuthUser(null);
-        setAuthSession(null);
-        setActiveView('home');
-        setSettings((prev) => ({ ...prev, playerName: 'Driver' }));
+        resetUserScopedState();
       }
     } catch {
       // Keep current state if server cannot be reached
     }
-  }, []);
+  }, [resetUserScopedState]);
 
   const handleUpdateSettings = useCallback((partial: Partial<PlayerSettings>) => {
     setSettings((prev) => ({

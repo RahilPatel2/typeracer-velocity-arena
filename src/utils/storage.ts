@@ -1,3 +1,4 @@
+import { getScopedKey } from './storageScope';
 import type {
   AggregateStats,
   GameRecord,
@@ -6,8 +7,9 @@ import type {
   WordLengthStat,
 } from '../types';
 
-const SETTINGS_KEY = 'typeracer_settings_v1';
-const HISTORY_KEY = 'typeracer_history_v1';
+// Versioned base keys (intentionally separate from old global v1 keys so no legacy shared data leaks)
+const SETTINGS_KEY_BASE = 'typeracer_settings_v2';
+const HISTORY_KEY_BASE = 'typeracer_history_v2';
 
 const DEFAULT_NAMES = [
   'NitroDriver',
@@ -18,10 +20,9 @@ const DEFAULT_NAMES = [
   'VelocityX',
 ];
 
-export function getDefaultSettings(): PlayerSettings {
-  const randomTag = Math.floor(10 + Math.random() * 89);
+export function getCleanDefaultSettings(playerName = 'Driver'): PlayerSettings {
   return {
-    playerName: `${DEFAULT_NAMES[Math.floor(Math.random() * DEFAULT_NAMES.length)]}${randomTag}`,
+    playerName,
     car: {
       modelId: 'valkyrie',
       bodyColor: '#00e5ff',
@@ -32,16 +33,23 @@ export function getDefaultSettings(): PlayerSettings {
   };
 }
 
+export function getDefaultSettings(): PlayerSettings {
+  const randomTag = Math.floor(10 + Math.random() * 89);
+  return getCleanDefaultSettings(
+    `${DEFAULT_NAMES[Math.floor(Math.random() * DEFAULT_NAMES.length)]}${randomTag}`
+  );
+}
+
 export function loadSettings(): PlayerSettings {
+  const key = getScopedKey(SETTINGS_KEY_BASE);
+  if (!key) return getCleanDefaultSettings('Driver');
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) {
-      const defaults = getDefaultSettings();
-      saveSettings(defaults);
-      return defaults;
+      return getCleanDefaultSettings('Driver');
     }
     const parsed = JSON.parse(raw) as Partial<PlayerSettings>;
-    const defaults = getDefaultSettings();
+    const defaults = getCleanDefaultSettings('Driver');
     const safeCar =
       parsed.car &&
       typeof parsed.car.modelId === 'string' &&
@@ -50,28 +58,32 @@ export function loadSettings(): PlayerSettings {
         ? parsed.car
         : defaults.car;
     return {
-      playerName: parsed.playerName?.trim().slice(0, 18) || defaults.playerName,
+      playerName: parsed.playerName?.trim().slice(0, 80) || defaults.playerName,
       car: safeCar,
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
       typingSoundEnabled:
         typeof parsed.typingSoundEnabled === 'boolean' ? parsed.typingSoundEnabled : true,
     };
   } catch {
-    return getDefaultSettings();
+    return getCleanDefaultSettings('Driver');
   }
 }
 
 export function saveSettings(settings: PlayerSettings) {
+  const key = getScopedKey(SETTINGS_KEY_BASE);
+  if (!key) return;
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    localStorage.setItem(key, JSON.stringify(settings));
   } catch {
     // Ignore storage quota errors
   }
 }
 
 export function loadHistory(): GameRecord[] {
+  const key = getScopedKey(HISTORY_KEY_BASE);
+  if (!key) return [];
   try {
-    const raw = localStorage.getItem(HISTORY_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as GameRecord[]) : [];
@@ -81,6 +93,8 @@ export function loadHistory(): GameRecord[] {
 }
 
 export function saveGameRecord(record: GameRecord): GameRecord[] {
+  const key = getScopedKey(HISTORY_KEY_BASE);
+  if (!key) return [];
   const sanitized: GameRecord = {
     ...record,
     wpm: Number.isFinite(record.wpm) ? Math.max(0, record.wpm) : 0,
@@ -89,7 +103,7 @@ export function saveGameRecord(record: GameRecord): GameRecord[] {
   const existing = loadHistory();
   const updated = [sanitized, ...existing].slice(0, 150);
   try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+    localStorage.setItem(key, JSON.stringify(updated));
   } catch {
     // Ignore storage quota errors
   }
@@ -97,8 +111,10 @@ export function saveGameRecord(record: GameRecord): GameRecord[] {
 }
 
 export function clearHistory(): GameRecord[] {
+  const key = getScopedKey(HISTORY_KEY_BASE);
+  if (!key) return [];
   try {
-    localStorage.removeItem(HISTORY_KEY);
+    localStorage.removeItem(key);
   } catch {
     // Ignore
   }
