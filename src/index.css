@@ -17,26 +17,33 @@
 }
 
 @layer base {
-  html,
+  html {
+    width: 100%;
+    min-height: 100%;
+    background-color: #08090c;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    touch-action: manipulation;
+  }
+
   body {
     width: 100%;
     min-height: 100%;
     background-color: #08090c;
     color: #f3f4f6;
     font-family: var(--font-sans);
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow-x: clip;
+    overflow-y: visible;
     -webkit-overflow-scrolling: touch;
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
     touch-action: manipulation;
   }
 
   #root {
     width: 100%;
     min-height: 100dvh;
-    overflow-x: hidden;
-    overflow-y: visible;
+    overflow-x: clip;
   }
 
   button,
