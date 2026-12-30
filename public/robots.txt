@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /private
+Disallow: /rooms/
+Disallow: /profile
+Disallow: /account
+
+Sitemap: https://typeracer-velocity-arena.example.com/sitemap.xml
