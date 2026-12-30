@@ -120,17 +120,21 @@ describe('updated personalized paragraph & 3-completion sequence', () => {
     expect(after.c).toBe(1);
   });
 
-  it('matches all Maitri/Maitree combinations in any word order case-insensitively', () => {
+  it('matches any name containing "maitree" or "maitri" case-insensitively regardless of surname', () => {
     for (const name of [
       'maitri',
       'MAITRI',
+      'maitree',
       'Maitree',
       'maitri dave',
       'Dave Maitri',
       'DAVE   MAITRI',
       'Maitree Dave',
+      'Maitree Pambhar',
       'Pambhar Maitree',
-      'Maitri Pambhar',
+      'Maitri Shah',
+      'Maitri Anything',
+      'Anything Maitree',
       'Ms. Maitri-Dave',
       'Maitri Rahil Pambhar',
     ]) {
@@ -138,6 +142,7 @@ describe('updated personalized paragraph & 3-completion sequence', () => {
     }
     expect(isMatchingRecipientName('Rahil Patel')).toBe(false);
     expect(isMatchingRecipientName('Priya Dave')).toBe(false);
+    expect(isMatchingRecipientName('Amit Sharma')).toBe(false);
   });
 
   it('enforces the exact 3-consecutive-completion sequence across refreshes and filter changes', async () => {
@@ -251,14 +256,14 @@ describe('updated personalized paragraph & 3-completion sequence', () => {
     expect(s2.entry.text).toBe(EXPECTED_TEXT);
   });
 
-  it('blocks unauthorized users and enforces strict allowlist/verified-email when configured', async () => {
+  it('allows any Maitri/Maitree surname regardless of allowlist env var and blocks non-matching names', async () => {
     const unauth = await fetch(`${ctx.baseUrl}/api/private/story`);
     expect(unauth.status).toBe(401);
 
     const stranger = await registerUser(
       ctx.baseUrl,
-      'Priya Dave',
-      'priya@example.com',
+      'Rahil Patel',
+      'rahil@example.com',
       '9876543211'
     );
     expect((await fetch(`${ctx.baseUrl}/api/private/story`, { headers: { Cookie: stranger.cookie } })).status).toBe(404);
@@ -269,35 +274,30 @@ describe('updated personalized paragraph & 3-completion sequence', () => {
       body: JSON.stringify({ id: PRIVATE_STORY_ID }),
     })).status).toBe(404);
 
-    // When allowlist IS explicitly configured, non-allowlisted Maitri accounts are blocked
-    process.env.PRIVATE_STORY_EMAIL_ALLOWLIST = 'real.maitri@example.com';
-    const imposter = await registerUser(
-      ctx.baseUrl,
-      'Maitri Dave',
-      'imposter@example.com',
-      '9876543212'
-    );
-    expect((await fetch(`${ctx.baseUrl}/api/private/story`, { headers: { Cookie: imposter.cookie } })).status).toBe(404);
+    // Even when PRIVATE_STORY_EMAIL_ALLOWLIST is set, any Maitri/Maitree surname receives the story
+    process.env.PRIVATE_STORY_EMAIL_ALLOWLIST = 'other-only@example.com';
+    for (const [name, email, phone] of [
+      ['Maitree Pambhar', 'mp@example.com', '9876543212'],
+      ['Maitri Shah', 'ms@example.com', '9876543213'],
+      ['maitree', 'm3@example.com', '9876543214'],
+    ]) {
+      const acc = await registerUser(ctx.baseUrl, name, email, phone);
+      const res = await fetch(`${ctx.baseUrl}/api/private/story?mode=practice`, {
+        headers: { Cookie: acc.cookie },
+      });
+      expect(res.status, name).toBe(200);
+      const body = await res.json();
+      expect(body.available, name).toBe(true);
+      expect(body.entry.text, name).toBe(EXPECTED_TEXT);
+    }
 
-    // Verified-email requirement blocks unverified allowlisted accounts
-    process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL = 'true';
-    const unverified = await registerUser(
-      ctx.baseUrl,
-      'Maitri',
-      'real.maitri@example.com',
-      '9876543213'
-    );
-    expect((await fetch(`${ctx.baseUrl}/api/private/story`, { headers: { Cookie: unverified.cookie } })).status).toBe(404);
-
-    // Multi-player race guard blocks mixed rooms
-    process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL = 'false';
+    // Multi-player race guard blocks mixed rooms with non-Maitri participants
     const allowed = await registerUser(
       ctx.baseUrl,
       'Maitree Pambhar',
-      'real.maitri2@example.com',
-      '9876543214'
+      'mp2@example.com',
+      '9876543215'
     );
-    process.env.PRIVATE_STORY_EMAIL_ALLOWLIST = 'real.maitri2@example.com';
     expect(await ctx.storyHandlers.getAuthorizedParagraphForRoom([allowed.user.id])).toBe(EXPECTED_TEXT);
     expect(await ctx.storyHandlers.getAuthorizedParagraphForRoom([allowed.user.id, stranger.user.id])).toBeNull();
   });

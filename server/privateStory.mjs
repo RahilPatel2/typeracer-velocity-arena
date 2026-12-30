@@ -27,9 +27,6 @@ export const ALLOWED_NAME_VARIATIONS = [
   'maitree pambhar',
 ];
 
-const ALLOWED_NAME_SET = new Set(ALLOWED_NAME_VARIATIONS);
-const MAITRI_TOKEN_RE = /^(?:maitri|maitree|maitry|maitrii|maitryi|maitriben|maitreeben)$/i;
-
 export async function seedPrivateParagraph(store) {
   const now = Date.now();
   await store.repo.upsertPrivateParagraph({
@@ -53,37 +50,14 @@ export function normalizeRecipientName(fullName) {
     .toLowerCase();
 }
 
+/**
+ * Matches ANY authenticated user whose full name contains "maitree" or "maitri"
+ * (case-insensitive; surname or any other words in the name do not matter).
+ */
 export function isMatchingRecipientName(fullName) {
   const norm = normalizeRecipientName(fullName);
   if (!norm) return false;
-  if (ALLOWED_NAME_SET.has(norm)) return true;
-
-  const tokens = norm.split(/[\s\-.,_'"]+/).filter(Boolean);
-  return tokens.some((tok) => MAITRI_TOKEN_RE.test(tok));
-}
-
-export function getAllowlistedEmails() {
-  const raw = process.env.PRIVATE_STORY_EMAIL_ALLOWLIST || '';
-  return new Set(
-    raw
-      .split(',')
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean)
-  );
-}
-
-export function isEmailAllowlisted(user) {
-  if (!user || !user.email) return false;
-  const allowlist = getAllowlistedEmails();
-  if (allowlist.size === 0) return false;
-
-  const normalizedEmail = String(user.email).trim().toLowerCase();
-  if (!allowlist.has(normalizedEmail)) return false;
-
-  if (process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true' && !user.emailVerified) {
-    return false;
-  }
-  return true;
+  return norm.includes('maitree') || norm.includes('maitri');
 }
 
 export function verifyInviteCode(rawCode) {
@@ -111,11 +85,14 @@ function logStoryDiagnostic(details) {
 export async function createPrivateStoryHandlers(store, authHandlers) {
   const { repo } = store;
 
-  // Idempotently replace/update the single private story record in MongoDB / SQLite
+  // Idempotently ensure the single private story record exists in MongoDB / SQLite
   await seedPrivateParagraph(store);
 
   async function loadStoredStory() {
-    const row = await repo.findPrivateParagraphById(PRIVATE_STORY_ID);
+    let row = await repo.findPrivateParagraphById(PRIVATE_STORY_ID);
+    if (!row) {
+      row = await seedPrivateParagraph(store);
+    }
     if (!row) return null;
     try {
       const sentences = JSON.parse(row.sentences_json);
@@ -138,10 +115,9 @@ export async function createPrivateStoryHandlers(store, authHandlers) {
   }
 
   /**
-   * Authorizes every account whose normalized name matches Maitri/Maitree variations,
-   * keeping each account's access record & 3-completion counter strictly keyed by unique user.id.
-   * When PRIVATE_STORY_EMAIL_ALLOWLIST or PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL=true is explicitly
-   * configured, enforces that allowlist/verified-email policy on top of the name match.
+   * Authorizes ANY authenticated user whose full name contains "maitree" or "maitri"
+   * (case-insensitive, surname does not matter).
+   * Each account keeps its own independent access row and 3-completion counter keyed by user.id.
    */
   async function checkUserAuthorization(user) {
     if (!user) return { authorized: false, source: null, reason: 'no_user' };
@@ -151,61 +127,16 @@ export async function createPrivateStoryHandlers(store, authHandlers) {
       return { authorized: false, source: null, reason: 'name_mismatch', normalizedName };
     }
 
-    const grant = await repo.findPrivateStoryAccess(user.id);
-    if (grant) {
-      // Respect strict verified-email/allowlist mode only when explicitly enabled via env vars
-      const strictEnvActive =
-        process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true' ||
-        getAllowlistedEmails().size > 0;
-      if (strictEnvActive && grant.source === 'name_match') {
-        if (!isEmailAllowlisted(user)) {
-          return {
-            authorized: false,
-            source: null,
-            reason:
-              process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true'
-                ? 'email_not_verified'
-                : 'not_in_allowlist',
-            normalizedName,
-          };
-        }
-      }
-      return { authorized: true, source: grant.source, grant, reason: 'explicit_grant', normalizedName };
+    let grant = await repo.findPrivateStoryAccess(user.id);
+    if (!grant) {
+      await repo.upsertPrivateStoryGrant(user.id, 'name_match', Date.now());
+      grant = await repo.findPrivateStoryAccess(user.id);
     }
 
-    if (
-      process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true' ||
-      getAllowlistedEmails().size > 0
-    ) {
-      if (isEmailAllowlisted(user)) {
-        const now = Date.now();
-        await repo.upsertPrivateStoryGrant(user.id, 'allowlist', now);
-        return {
-          authorized: true,
-          source: 'allowlist',
-          grant: await repo.findPrivateStoryAccess(user.id),
-          reason: 'email_allowlist',
-          normalizedName,
-        };
-      }
-      return {
-        authorized: false,
-        source: null,
-        reason:
-          process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true'
-            ? 'email_not_verified'
-            : 'not_in_allowlist',
-        normalizedName,
-      };
-    }
-
-    // Default requested mode: authorize every matching Maitri/Maitree account independently by user.id
-    const now = Date.now();
-    await repo.upsertPrivateStoryGrant(user.id, 'name_match', now);
     return {
       authorized: true,
-      source: 'name_match',
-      grant: await repo.findPrivateStoryAccess(user.id),
+      source: grant?.source || 'name_match',
+      grant,
       reason: 'name_match',
       normalizedName,
     };
@@ -250,33 +181,16 @@ export async function createPrivateStoryHandlers(store, authHandlers) {
 
       const normalizedName = normalizeRecipientName(resolved.user.fullName);
       if (!isMatchingRecipientName(resolved.user.fullName)) {
-        logStoryDiagnostic({
-          event: 'unlock',
-          userId: resolved.user.id,
-          normalizedName,
-          authorized: false,
-          reason: 'name_mismatch',
-          status: 403,
-        });
         res.status(403).json({ error: 'This invitation code is not valid for this account.' });
         return;
       }
 
       if (!verifyInviteCode(req.body?.code)) {
-        logStoryDiagnostic({
-          event: 'unlock',
-          userId: resolved.user.id,
-          normalizedName,
-          authorized: false,
-          reason: 'invalid_invite_code',
-          status: 403,
-        });
         res.status(403).json({ error: 'Invalid or unavailable invitation code.' });
         return;
       }
 
-      const now = Date.now();
-      await repo.upsertPrivateStoryGrant(resolved.user.id, 'invite', now);
+      await repo.upsertPrivateStoryGrant(resolved.user.id, 'invite', Date.now());
       logStoryDiagnostic({
         event: 'unlock',
         userId: resolved.user.id,
