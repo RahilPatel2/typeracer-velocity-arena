@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Gauge, Loader2 } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { RegistrationScreen } from './components/RegistrationScreen';
+import { PrivacyPolicyModal } from './components/PrivacyPolicyModal';
 import { Dashboard } from './components/Dashboard';
 import { VelocityRaceArena } from './components/VelocityRaceArena';
 import { UniversalRacePage } from './components/UniversalRacePage';
@@ -22,6 +25,8 @@ import {
   saveSettings,
 } from './utils/storage';
 import { soundEngine } from './utils/sound';
+import { applySeoMeta } from './utils/seo';
+import type { AuthSessionInfo, AuthUser } from './utils/authValidation';
 import type {
   GameRecord,
   PageView,
@@ -29,21 +34,6 @@ import type {
   RoomGameMode,
   UniversalRaceMode,
 } from './types';
-
-const VIEW_TITLES: Record<PageView, string> = {
-  home: 'Dashboard',
-  'race-arena': 'Race Arena',
-  'custom-typing': 'Universal Race',
-  test: 'Paragraph Speed Test',
-  'single-word': 'Single-Word Test',
-  'letter-reflex': 'Letter Reflex',
-  race: 'Typing Race',
-  'single-word-race': 'Single-Word Race',
-  bots: 'Race vs Bots',
-  private: 'Private Rooms',
-  analytics: 'Analytics',
-  garage: 'Garage',
-};
 
 function readInitialInviteCode(): string | null {
   if (typeof window === 'undefined') return null;
@@ -68,15 +58,106 @@ export const App: React.FC = () => {
   const [settings, setSettings] = useState<PlayerSettings>(() => loadSettings());
   const [history, setHistory] = useState<GameRecord[]>(() => loadHistory());
 
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authSession, setAuthSession] = useState<AuthSessionInfo | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/session', {
+          method: 'GET',
+          credentials: 'include',
+        });
+        if (!cancelled && res.ok) {
+          const data = await res.json();
+          if (data?.authenticated && data?.user) {
+            setAuthUser(data.user as AuthUser);
+            setAuthSession((data.session as AuthSessionInfo) || null);
+            setSettings((prev) => ({
+              ...prev,
+              playerName: data.user.fullName,
+            }));
+          }
+        }
+      } catch {
+        // Leave unauthenticated if server is unreachable
+      } finally {
+        if (!cancelled) setAuthLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     soundEngine.configure(settings.soundEnabled, settings.typingSoundEnabled);
     saveSettings(settings);
   }, [settings]);
 
   useEffect(() => {
-    const label = VIEW_TITLES[activeView] || 'Velocity Arena';
-    document.title = `${label} · TypeRacer`;
-  }, [activeView]);
+    applySeoMeta(authUser ? activeView : 'home');
+  }, [activeView, authUser]);
+
+  const handleRegistered = useCallback((user: AuthUser, session: AuthSessionInfo) => {
+    setAuthUser(user);
+    setAuthSession(session);
+    setSettings((prev) => ({ ...prev, playerName: user.fullName }));
+    setActiveView((curr) => (curr === 'private' && initialInviteCode ? 'private' : 'home'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [initialInviteCode]);
+
+  const handleUpdateName = useCallback(async (fullName: string) => {
+    try {
+      const res = await fetch('/api/auth/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ fullName }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, error: data?.error || 'Could not update name.' };
+      }
+      if (data?.user) {
+        setAuthUser(data.user as AuthUser);
+        setSettings((prev) => ({ ...prev, playerName: data.user.fullName }));
+      }
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Unable to reach server.' };
+    }
+  }, []);
+
+  const handleLogout = useCallback(async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch {
+      // Clear local auth view state even if network call fails
+    }
+    setAuthUser(null);
+    setAuthSession(null);
+    setActiveView('home');
+  }, []);
+
+  const handleDeleteAccount = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/account', {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (res.ok || res.status === 401) {
+        setAuthUser(null);
+        setAuthSession(null);
+        setActiveView('home');
+      }
+    } catch {
+      // Keep current state if server cannot be reached
+    }
+  }, []);
 
   const handleUpdateSettings = useCallback((partial: Partial<PlayerSettings>) => {
     setSettings((prev) => ({
@@ -119,6 +200,24 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  if (authLoading) {
+    return (
+      <div className="carbon-bg min-h-screen flex flex-col items-center justify-center gap-4 text-center px-4">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00e5ff] to-[#0284c7] shadow-[0_0_24px_rgba(0,229,255,0.3)]">
+          <Gauge className="h-6 w-6 text-[#08090c]" />
+        </div>
+        <div className="flex items-center gap-2 text-xs font-mono-telemetry uppercase tracking-[0.2em] text-zinc-400">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#00e5ff]" />
+          Loading Velocity Arena
+        </div>
+      </div>
+    );
+  }
+
+  if (!authUser) {
+    return <RegistrationScreen onRegistered={handleRegistered} />;
+  }
+
   return (
     <div className="carbon-bg min-h-screen flex flex-col">
       <a
@@ -132,6 +231,12 @@ export const App: React.FC = () => {
         onNavigate={(v) => navigate(v)}
         settings={settings}
         onUpdateSettings={handleUpdateSettings}
+        user={authUser}
+        session={authSession}
+        onUpdateName={handleUpdateName}
+        onLogout={handleLogout}
+        onDeleteAccount={handleDeleteAccount}
+        onOpenPrivacy={() => setPrivacyOpen(true)}
       />
 
       <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
@@ -273,8 +378,17 @@ export const App: React.FC = () => {
       </main>
 
       <footer className="mt-12 border-t border-white/[0.05] py-5 text-center text-[11px] font-mono-telemetry text-zinc-600">
-        TYPERACER · VELOCITY ARENA · UNIVERSAL RACING SYSTEM · ZERO LOGIN REQUIRED
+        TYPERACER · VELOCITY ARENA · UNIVERSAL RACING SYSTEM ·{' '}
+        <button
+          type="button"
+          onClick={() => setPrivacyOpen(true)}
+          className="text-zinc-400 underline-offset-2 hover:text-[#00e5ff] hover:underline"
+        >
+          PRIVACY POLICY
+        </button>
       </footer>
+
+      <PrivacyPolicyModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </div>
   );
 };

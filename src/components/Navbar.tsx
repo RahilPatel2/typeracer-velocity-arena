@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Gauge,
   Timer,
@@ -11,9 +11,9 @@ import {
   Wrench,
   Volume2,
   VolumeX,
-  Check,
-  Pencil,
 } from 'lucide-react';
+import { ProfileDropdown } from './ProfileDropdown';
+import type { AuthSessionInfo, AuthUser } from '../utils/authValidation';
 import type { PageView, PlayerSettings } from '../types';
 
 interface NavbarProps {
@@ -21,6 +21,12 @@ interface NavbarProps {
   onNavigate: (view: PageView) => void;
   settings: PlayerSettings;
   onUpdateSettings: (partial: Partial<PlayerSettings>) => void;
+  user: AuthUser;
+  session: AuthSessionInfo | null;
+  onUpdateName: (fullName: string) => Promise<{ ok: boolean; error?: string }>;
+  onLogout: () => Promise<void>;
+  onDeleteAccount: () => Promise<void>;
+  onOpenPrivacy: () => void;
 }
 
 const NAV_ITEMS: Array<{ id: PageView; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -51,16 +57,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   settings,
   onUpdateSettings,
+  user,
+  session,
+  onUpdateName,
+  onLogout,
+  onDeleteAccount,
+  onOpenPrivacy,
 }) => {
-  const [editingName, setEditingName] = useState(false);
-  const [draftName, setDraftName] = useState(settings.playerName);
-
-  const commitName = () => {
-    const cleaned = draftName.trim().slice(0, 18) || settings.playerName;
-    onUpdateSettings({ playerName: cleaned });
-    setDraftName(cleaned);
-    setEditingName(false);
-  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#08090c]/88 backdrop-blur-xl">
@@ -111,52 +114,15 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Right Controls */}
         <div className="flex items-center gap-2 shrink-0">
-          {editingName ? (
-            <div className="flex items-center gap-1 rounded-lg border border-[#00e5ff]/40 bg-[#10141d] px-2 py-1">
-              <input
-                type="text"
-                value={draftName}
-                maxLength={18}
-                autoFocus
-                aria-label="Driver name"
-                onChange={(e) => setDraftName(e.target.value)}
-                onBlur={commitName}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') commitName();
-                  if (e.key === 'Escape') {
-                    setDraftName(settings.playerName);
-                    setEditingName(false);
-                  }
-                }}
-                className="w-28 bg-transparent text-xs font-medium text-white outline-none"
-              />
-              <button
-                onClick={commitName}
-                className="rounded p-0.5 text-[#00e5ff] hover:bg-white/10"
-                aria-label="Save driver name"
-              >
-                <Check className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => {
-                setDraftName(settings.playerName);
-                setEditingName(true);
-              }}
-              className="group flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs transition hover:border-white/20"
-              title="Click to rename driver (stored locally)"
-            >
-              <span
-                className="h-2.5 w-2.5 rounded-full shrink-0"
-                style={{ backgroundColor: settings.car.bodyColor }}
-              />
-              <span className="max-w-[96px] truncate font-medium text-zinc-200 sm:max-w-[130px]">
-                {settings.playerName}
-              </span>
-              <Pencil className="h-3 w-3 text-zinc-500 transition group-hover:text-zinc-300" />
-            </button>
-          )}
+          <ProfileDropdown
+            user={user}
+            session={session}
+            accentColor={settings.car.bodyColor}
+            onUpdateName={onUpdateName}
+            onLogout={onLogout}
+            onDeleteAccount={onDeleteAccount}
+            onOpenPrivacy={onOpenPrivacy}
+          />
 
           <button
             onClick={() => onUpdateSettings({ soundEnabled: !settings.soundEnabled })}

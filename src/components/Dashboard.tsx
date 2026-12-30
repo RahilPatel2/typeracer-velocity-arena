@@ -19,6 +19,7 @@ import {
   Hash,
 } from 'lucide-react';
 import { CarSvg } from './CarSvg';
+import { PublicModesOverview } from './PublicModesOverview';
 import { getCarSpec } from '../data/cars';
 import type { AggregateStats, GameRecord, PageView, PlayerSettings } from '../types';
 import { formatTimeMs } from '../utils/storage';
@@ -205,7 +206,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div className="lg:col-span-7 space-y-5">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#00e5ff]/25 bg-[#00e5ff]/10 px-3 py-1 text-[11px] font-mono-telemetry uppercase tracking-[0.16em] text-[#00e5ff]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#00e5ff] animate-pulse" />
-              Velocity Arena · Instant Play · No Login
+              Velocity Arena · Welcome Back, {settings.playerName}
             </div>
 
             <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08]">
@@ -524,6 +525,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
           )}
         </div>
       </section>
+
+      <PublicModesOverview />
     </div>
   );
 };
