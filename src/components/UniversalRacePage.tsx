@@ -17,6 +17,7 @@ import {
 import { RaceTrack } from './RaceTrack';
 import { TypingArea } from './TypingArea';
 import { SingleWordStage } from './SingleWordStage';
+import { GenZKeyboard } from './GenZKeyboard';
 import { UniversalRaceResults } from './UniversalRaceResults';
 import { LiveRankingsPanel } from './LiveRankingsPanel';
 import { ModeTogglePill } from './ModeTogglePill';
@@ -134,6 +135,7 @@ export const UniversalRacePage: React.FC<UniversalRacePageProps> = ({
   const [raceEvent, setRaceEvent] = useState<RaceEventNotification | null>(null);
   const [playerFinishedState, setPlayerFinishedState] = useState(false);
   const [timerExpiredState, setTimerExpiredState] = useState(false);
+  const [kbOpenSignal, setKbOpenSignal] = useState(0);
   const eventTrackerRef = useRef(new RaceEventTracker());
 
   // Stage tracking for Custom Mixed mode (0 = paragraph, 1 = words, 2 = letters)
@@ -324,6 +326,7 @@ export const UniversalRacePage: React.FC<UniversalRacePageProps> = ({
       setCountdownVal(countdownSec);
       setPhase('countdown');
     }
+    setKbOpenSignal((n) => n + 1);
   }, [
     isCustomMixed,
     paragraphLines,
@@ -364,17 +367,9 @@ export const UniversalRacePage: React.FC<UniversalRacePageProps> = ({
     return () => window.clearTimeout(t);
   }, [phase, countdownVal, letterDurationSec]);
 
-  // Physical keyboard handler for Letter Reflex & Custom Stage 2
-  useEffect(() => {
-    const active =
-      phase === 'racing' &&
-      !finishedRef.current &&
-      (effectiveMode === 'letter-reflex' || (isCustomMixed && customStage === 2));
-    if (!active) return;
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (isIgnoredReflexKey(e)) return;
-      e.preventDefault();
+  const processReflexKey = useCallback(
+    (pressed: string) => {
+      if (phase !== 'racing' || finishedRef.current) return;
       const now = performance.now();
       if (now >= letterDeadlineRef.current) return;
       if (letterGuardRef.current === letterIdxRef.current) return;
@@ -383,7 +378,7 @@ export const UniversalRacePage: React.FC<UniversalRacePageProps> = ({
       if (!expected) return;
       const c = letterCountsRef.current;
 
-      if (e.key === expected) {
+      if (pressed === expected) {
         letterGuardRef.current = letterIdxRef.current;
         c.correct++;
         soundEngine.playKey(true);
@@ -408,11 +403,27 @@ export const UniversalRacePage: React.FC<UniversalRacePageProps> = ({
         setLetterFeedback('incorrect');
         window.setTimeout(() => setLetterFeedback((f) => (f === 'incorrect' ? 'idle' : f)), 150);
       }
+    },
+    [phase, letterSeq, letterGoal, letterDurationSec]
+  );
+
+  // Physical keyboard handler for Letter Reflex & Custom Stage 2
+  useEffect(() => {
+    const active =
+      phase === 'racing' &&
+      !finishedRef.current &&
+      (effectiveMode === 'letter-reflex' || (isCustomMixed && customStage === 2));
+    if (!active) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isIgnoredReflexKey(e)) return;
+      e.preventDefault();
+      processReflexKey(e.key);
     };
 
     window.addEventListener('keydown', onKeyDown, { passive: false });
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, effectiveMode, isCustomMixed, customStage, letterSeq, letterGoal, letterDurationSec]);
+  }, [phase, effectiveMode, isCustomMixed, customStage, processReflexKey]);
 
   const finishRace = useCallback(
     (finalRacers: RacerState[], elapsedMs: number, expired = false) => {
@@ -1280,6 +1291,47 @@ export const UniversalRacePage: React.FC<UniversalRacePageProps> = ({
           onDashboard={onDashboard}
         />
       )}
+
+      <GenZKeyboard
+        visible={(phase === 'countdown' || phase === 'racing') && !playerFinishedState}
+        disabled={phase === 'countdown'}
+        allowMinimize={phase !== 'countdown'}
+        openSignal={kbOpenSignal}
+        globalSoundEnabled={settings.soundEnabled}
+        wpm={liveWpm}
+        accuracy={liveAcc}
+        metricLabel={metricLabel}
+        autoCapsLock={
+          (effectiveMode === 'letter-reflex' || (isCustomMixed && customStage === 2)) &&
+          letterCaseMode === 'upper'
+        }
+        allowBackspace={!(effectiveMode === 'letter-reflex' || (isCustomMixed && customStage === 2))}
+        expectedChar={
+          effectiveMode === 'letter-reflex' || (isCustomMixed && customStage === 2)
+            ? activeLetter
+            : effectiveMode === 'single-word' || (isCustomMixed && customStage === 1)
+            ? swEngine.currentWord[swEngine.typed.length]
+            : paragraphText[paragraphTyped.length]
+        }
+        onChar={(ch) => {
+          if (effectiveMode === 'letter-reflex' || (isCustomMixed && customStage === 2)) {
+            processReflexKey(ch);
+          } else if (effectiveMode === 'single-word' || (isCustomMixed && customStage === 1)) {
+            swEngine.appendChar(ch);
+          } else {
+            handleParagraphChange(pTypedRef.current + ch);
+          }
+        }}
+        onBackspace={() => {
+          if (effectiveMode === 'letter-reflex' || (isCustomMixed && customStage === 2)) {
+            return;
+          } else if (effectiveMode === 'single-word' || (isCustomMixed && customStage === 1)) {
+            swEngine.backspaceChar();
+          } else if (pTypedRef.current.length > 0) {
+            handleParagraphChange(pTypedRef.current.slice(0, -1));
+          }
+        }}
+      />
     </div>
   );
 };

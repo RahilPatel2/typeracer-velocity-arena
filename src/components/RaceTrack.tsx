@@ -95,12 +95,12 @@ const RaceTrackComponent: React.FC<RaceTrackProps> = ({
   }, [racers]);
 
   const isCompactLanes = racers.length >= 6;
-  const laneHeight = isCompactLanes ? 'h-[44px] sm:h-[56px]' : 'h-[50px] sm:h-[70px]';
+  const laneHeight = isCompactLanes ? 'h-[36px] sm:h-[56px]' : 'h-[42px] sm:h-[70px]';
 
   return (
     <div className="panel relative overflow-hidden rounded-2xl">
       {/* Track header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-[#0c0e14]/80 px-4 py-2.5 sm:px-5">
+      <div className="kb-compact-track flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-[#0c0e14]/80 px-3 py-1.5 sm:px-5 sm:py-2.5">
         <div className="flex items-center gap-2.5">
           <span
             className={`h-2 w-2 rounded-full ${

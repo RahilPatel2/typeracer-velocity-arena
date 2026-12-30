@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { isIgnoredReflexKey } from '../utils/letterReflex';
 import { RaceResultManager } from '../engine/raceCore';
+import { GenZKeyboard } from './GenZKeyboard';
 import { soundEngine } from '../utils/sound';
 import type { RoomSnapshot } from '../types';
 
@@ -69,6 +70,7 @@ export const LetterReflexRoomArena: React.FC<LetterReflexRoomArenaProps> = ({
   const lastEmitRef = useRef(0);
   const countsRef = useRef({ correct: 0, incorrect: 0, missed: 0 });
   const prevStatusRef = useRef<RoomSnapshot['status']>(room.status);
+  const [kbOpenSignal, setKbOpenSignal] = useState(0);
 
   const pushProgress = useCallback(
     (force = false) => {
@@ -124,18 +126,15 @@ export const LetterReflexRoomArena: React.FC<LetterReflexRoomArenaProps> = ({
       setLpm(0);
       setAccuracy(100);
       setRemainingSec(room.settings.durationSec);
+      setKbOpenSignal((n) => n + 1);
       nextLetter(now, 'start');
     }
     prevStatusRef.current = room.status;
   }, [room.status, room.settings.durationSec, nextLetter]);
 
-  // Physical key listener during racing
-  useEffect(() => {
-    if (room.status !== 'racing') return;
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (isIgnoredReflexKey(e)) return;
-      e.preventDefault();
+  const processReflexKey = useCallback(
+    (pressed: string) => {
+      if (room.status !== 'racing') return;
       const now = performance.now();
       if (now - startMsRef.current >= totalDurMs) return;
       if (now >= deadlineRef.current) return;
@@ -145,7 +144,7 @@ export const LetterReflexRoomArena: React.FC<LetterReflexRoomArenaProps> = ({
       if (!expected) return;
 
       const c = countsRef.current;
-      if (e.key === expected) {
+      if (pressed === expected) {
         guardRef.current = seqIdxRef.current;
         c.correct++;
         soundEngine.playKey(true);
@@ -164,11 +163,23 @@ export const LetterReflexRoomArena: React.FC<LetterReflexRoomArenaProps> = ({
         setFeedback('incorrect');
         pushProgress(false);
       }
+    },
+    [room.status, sequence, totalDurMs, nextLetter, pushProgress]
+  );
+
+  // Physical key listener during racing
+  useEffect(() => {
+    if (room.status !== 'racing') return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isIgnoredReflexKey(e)) return;
+      e.preventDefault();
+      processReflexKey(e.key);
     };
 
     window.addEventListener('keydown', onKeyDown, { passive: false });
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [room.status, sequence, totalDurMs, nextLetter, pushProgress]);
+  }, [room.status, processReflexKey]);
 
   // Monotonic clock rAF loop for countdown ring & letter misses
   useEffect(() => {
@@ -424,6 +435,21 @@ export const LetterReflexRoomArena: React.FC<LetterReflexRoomArenaProps> = ({
           ))}
         </div>
       </div>
+
+      <GenZKeyboard
+        visible={room.status === 'countdown' || room.status === 'racing'}
+        disabled={room.status === 'countdown'}
+        allowMinimize={room.status !== 'countdown'}
+        expectedChar={activeLetter}
+        wpm={lpm}
+        accuracy={accuracy}
+        metricLabel="LPM"
+        autoCapsLock={room.settings.letterCaseMode === 'upper' || !room.settings.letterCaseMode}
+        allowBackspace={false}
+        openSignal={kbOpenSignal}
+        onChar={processReflexKey}
+        onBackspace={() => {}}
+      />
     </div>
   );
 };

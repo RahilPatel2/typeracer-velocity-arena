@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { LetterReflexResults } from './LetterReflexResults';
+import { GenZKeyboard } from './GenZKeyboard';
 import { ModeTogglePill } from './ModeTogglePill';
 import {
   FULL_ALPHABET,
@@ -107,6 +108,7 @@ export const LetterReflexPage: React.FC<LetterReflexPageProps> = ({
   const records = useMemo(() => computeReflexRecords(history), [history]);
 
   // High-precision monotonic clock & state refs (prevents stale closures / timer drift)
+  const [kbOpenSignal, setKbOpenSignal] = useState(0);
   const sequenceRef = useRef<string[]>([]);
   const seqIdxRef = useRef(0);
   const phaseRef = useRef(phase);
@@ -337,6 +339,7 @@ export const LetterReflexPage: React.FC<LetterReflexPageProps> = ({
 
     setPhase('playing');
     phaseRef.current = 'playing';
+    setKbOpenSignal((n) => n + 1);
     presentNextLetter(now, 'start');
   }, [
     caseMode,
@@ -367,15 +370,9 @@ export const LetterReflexPage: React.FC<LetterReflexPageProps> = ({
     }
   }, [letterDurationSec]);
 
-  // Global physical keyboard handler — instant registration, zero click needed
-  useEffect(() => {
-    if (phase !== 'playing') return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
+  const processReflexKey = useCallback(
+    (pressed: string) => {
       if (phaseRef.current !== 'playing' || finishedRef.current) return;
-      if (isIgnoredReflexKey(e)) return;
-
-      e.preventDefault();
       const now = performance.now();
       const elapsed = elapsedAccumMsRef.current + Math.max(0, now - segmentStartMsRef.current);
 
@@ -392,7 +389,6 @@ export const LetterReflexPage: React.FC<LetterReflexPageProps> = ({
         return;
       }
 
-      const pressed = e.key;
       const expected = sequenceRef.current[(seqIdxRef.current - 1) % sequenceRef.current.length];
       if (!expected) return;
 
@@ -448,11 +444,25 @@ export const LetterReflexPage: React.FC<LetterReflexPageProps> = ({
           setFeedback((f) => (f === 'incorrect' ? 'idle' : f));
         }, 160);
       }
+    },
+    [totalDurationSec, letterDurationSec, presentNextLetter, finalizeGame]
+  );
+
+  // Global physical keyboard handler — instant registration, zero click needed
+  useEffect(() => {
+    if (phase !== 'playing') return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (phaseRef.current !== 'playing' || finishedRef.current) return;
+      if (isIgnoredReflexKey(e)) return;
+
+      e.preventDefault();
+      processReflexKey(e.key);
     };
 
     window.addEventListener('keydown', handleKeyDown, { passive: false });
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [phase, totalDurationSec, letterDurationSec, presentNextLetter, finalizeGame]);
+  }, [phase, processReflexKey]);
 
   // Monotonic rAF loop for smooth countdown ring, letter expiry, overall timer & bots
   useEffect(() => {
@@ -911,7 +921,7 @@ export const LetterReflexPage: React.FC<LetterReflexPageProps> = ({
 
           {/* CENTER STAGE: Enormous Single Active Letter + Visual Countdown Ring */}
           <div
-            className={`panel relative flex min-h-[340px] sm:min-h-[390px] flex-col items-center justify-center overflow-hidden rounded-3xl transition-colors duration-150 ${
+            className={`panel relative flex min-h-[215px] sm:min-h-[390px] flex-col items-center justify-center overflow-hidden rounded-3xl transition-colors duration-150 ${
               feedback === 'incorrect'
                 ? 'border-red-500/70 bg-red-500/[0.08]'
                 : feedback === 'missed'
@@ -942,7 +952,7 @@ export const LetterReflexPage: React.FC<LetterReflexPageProps> = ({
             </div>
 
             {/* SVG Radial Countdown Ring */}
-            <div className="relative flex h-64 w-64 items-center justify-center">
+            <div className="relative flex h-44 w-44 sm:h-64 sm:w-64 items-center justify-center">
               <svg className="absolute inset-0 -rotate-90" viewBox="0 0 260 260">
                 <circle
                   cx="130"
@@ -973,7 +983,7 @@ export const LetterReflexPage: React.FC<LetterReflexPageProps> = ({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 1.18 }}
                   transition={{ duration: 0.085, ease: [0.22, 1, 0.36, 1] }}
-                  className={`font-mono-telemetry text-[116px] sm:text-[132px] font-bold leading-none select-none ${
+                  className={`font-mono-telemetry text-[76px] sm:text-[132px] font-bold leading-none select-none ${
                     feedback === 'incorrect'
                       ? 'text-red-400'
                       : 'text-white drop-shadow-[0_0_32px_rgba(0,229,255,0.35)]'
@@ -1070,6 +1080,21 @@ export const LetterReflexPage: React.FC<LetterReflexPageProps> = ({
           onDashboard={onDashboard}
         />
       )}
+
+      <GenZKeyboard
+        visible={phase === 'playing' || phase === 'paused'}
+        disabled={phase === 'paused'}
+        expectedChar={activeLetter}
+        wpm={liveLpm}
+        accuracy={liveAccuracy}
+        streak={streak}
+        metricLabel="LPM"
+        autoCapsLock={caseMode === 'upper'}
+        allowBackspace={false}
+        openSignal={kbOpenSignal}
+        onChar={processReflexKey}
+        onBackspace={() => {}}
+      />
     </div>
   );
 };

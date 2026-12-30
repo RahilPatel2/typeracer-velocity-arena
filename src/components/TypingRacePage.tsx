@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { RaceTrack } from './RaceTrack';
 import { TypingArea } from './TypingArea';
+import { GenZKeyboard } from './GenZKeyboard';
 import { RaceLeaderboard } from './RaceLeaderboard';
 import { LiveRankingsPanel } from './LiveRankingsPanel';
 import { CarSvg } from './CarSvg';
@@ -83,6 +84,7 @@ export const TypingRacePage: React.FC<TypingRacePageProps> = ({
   const [racers, setRacers] = useState<RacerState[]>([]);
   const [raceEvent, setRaceEvent] = useState<RaceEventNotification | null>(null);
   const [playerFinishedState, setPlayerFinishedState] = useState(false);
+  const [kbOpenSignal, setKbOpenSignal] = useState(0);
 
   const botsRef = useRef<BotSimProfile[]>([]);
   const eventTrackerRef = useRef(new RaceEventTracker());
@@ -197,6 +199,7 @@ export const TypingRacePage: React.FC<TypingRacePageProps> = ({
     setRacers(buildInitialRacers(activeBots));
     setCountdownValue(3);
     setPhase('countdown');
+    setKbOpenSignal((n) => n + 1);
   }, [textMode, textLength, textDifficulty, contentType, mode, botCount, difficulty, buildInitialRacers]);
 
   // Countdown sequence: 3 -> 2 -> 1 -> GO!
@@ -863,6 +866,21 @@ export const TypingRacePage: React.FC<TypingRacePageProps> = ({
           )}
         </div>
       )}
+
+      <GenZKeyboard
+        visible={(phase === 'countdown' || phase === 'racing') && !playerFinishedState}
+        disabled={phase === 'countdown'}
+        allowMinimize={phase !== 'countdown'}
+        expectedChar={text[typed.length]}
+        wpm={liveMetrics.wpm}
+        accuracy={liveMetrics.accuracy}
+        openSignal={kbOpenSignal}
+        globalSoundEnabled={settings.soundEnabled}
+        onChar={(ch) => handleTypingChange(typedRef.current + ch)}
+        onBackspace={() => {
+          if (typedRef.current.length > 0) handleTypingChange(typedRef.current.slice(0, -1));
+        }}
+      />
     </div>
   );
 };

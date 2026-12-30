@@ -14,6 +14,7 @@ import {
   AlignLeft,
 } from 'lucide-react';
 import { TypingArea } from './TypingArea';
+import { GenZKeyboard } from './GenZKeyboard';
 import { WpmChart } from './WpmChart';
 import { ModeTogglePill } from './ModeTogglePill';
 import { generateParagraphEntry, generateTestText } from '../data/texts';
@@ -87,6 +88,7 @@ export const SpeedTestPage: React.FC<SpeedTestPageProps> = ({
   const savedRef = useRef(false);
   const activePrivateStoryIdRef = useRef<string | null>(null);
   const requestSeqRef = useRef(0);
+  const [kbOpenSignal, setKbOpenSignal] = useState(1);
 
   typedRef.current = typed;
   textRef.current = text;
@@ -169,6 +171,7 @@ export const SpeedTestPage: React.FC<SpeedTestPageProps> = ({
       keystrokesRef.current = { total: 0, correct: 0, errorsThisSec: 0 };
       lastSampleSecRef.current = 0;
       savedRef.current = false;
+      setKbOpenSignal((n) => n + 1);
     },
     [durationSec, textMode, paragraphLines, contentType, textDifficulty]
   );
@@ -731,6 +734,21 @@ export const SpeedTestPage: React.FC<SpeedTestPageProps> = ({
           </div>
         </>
       )}
+
+      <GenZKeyboard
+        visible={status !== 'finished' && !customOpen}
+        expectedChar={text[typed.length]}
+        wpm={metrics.wpm}
+        accuracy={metrics.accuracy}
+        openSignal={kbOpenSignal}
+        onChar={(ch) => handleTypingChange(typedRef.current + ch)}
+        onBackspace={() => {
+          if (typedRef.current.length > 0) handleTypingChange(typedRef.current.slice(0, -1));
+        }}
+        onEnter={() => {
+          if (status === 'finished') resetTest();
+        }}
+      />
     </div>
   );
 };

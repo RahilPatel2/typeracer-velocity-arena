@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { RaceTrack } from './RaceTrack';
 import { SingleWordStage } from './SingleWordStage';
+import { GenZKeyboard } from './GenZKeyboard';
 import { RaceLeaderboard } from './RaceLeaderboard';
 import { LiveRankingsPanel } from './LiveRankingsPanel';
 import { CarSvg } from './CarSvg';
@@ -91,6 +92,7 @@ export const SingleWordRacePage: React.FC<SingleWordRacePageProps> = ({
   const [raceEvent, setRaceEvent] = useState<RaceEventNotification | null>(null);
   const [playerFinishedState, setPlayerFinishedState] = useState(false);
   const [timerExpiredState, setTimerExpiredState] = useState(false);
+  const [kbOpenSignal, setKbOpenSignal] = useState(0);
 
   const botsRef = useRef<BotSimProfile[]>([]);
   const eventTrackerRef = useRef(new RaceEventTracker());
@@ -204,6 +206,7 @@ export const SingleWordRacePage: React.FC<SingleWordRacePageProps> = ({
 
     setCountdownValue(3);
     setPhase('countdown');
+    setKbOpenSignal((n) => n + 1);
   }, [durationSec, wordLength, withBots, botCount, difficulty, settings, bestSingleWordWpm, engine]);
 
   useEffect(() => {
@@ -747,6 +750,19 @@ export const SingleWordRacePage: React.FC<SingleWordRacePageProps> = ({
           )}
         </div>
       )}
+
+      <GenZKeyboard
+        visible={(phase === 'countdown' || phase === 'racing') && !playerFinishedState}
+        disabled={phase === 'countdown'}
+        allowMinimize={phase !== 'countdown'}
+        expectedChar={engine.currentWord[engine.typed.length]}
+        wpm={live.wpm}
+        accuracy={live.accuracy}
+        openSignal={kbOpenSignal}
+        globalSoundEnabled={settings.soundEnabled}
+        onChar={engine.appendChar}
+        onBackspace={engine.backspaceChar}
+      />
     </div>
   );
 };

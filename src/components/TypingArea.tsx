@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard } from 'lucide-react';
+import { useIsTouchDevice } from '../hooks/useIsTouchDevice';
 
 interface TypingAreaProps {
   text: string;
@@ -36,6 +37,7 @@ const TypingAreaComponent: React.FC<TypingAreaProps> = ({
   const caretRef = useRef<HTMLDivElement>(null);
   const charRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const [focused, setFocused] = useState(false);
+  const isTouchDevice = useIsTouchDevice();
 
   // Decoupled cursor physics state (never triggers React re-renders!)
   const targetPosRef = useRef({ x: 0, y: 0, h: 26, valid: false });
@@ -43,10 +45,10 @@ const TypingAreaComponent: React.FC<TypingAreaProps> = ({
   const isMovingRef = useRef(false);
 
   useEffect(() => {
-    if (autoFocus && !disabled && !finished) {
+    if (!isTouchDevice && autoFocus && !disabled && !finished) {
       inputRef.current?.focus({ preventScroll: true });
     }
-  }, [autoFocus, disabled, finished, text]);
+  }, [isTouchDevice, autoFocus, disabled, finished, text]);
 
   // Reset cached refs when text changes cleanly
   useEffect(() => {
@@ -186,7 +188,7 @@ const TypingAreaComponent: React.FC<TypingAreaProps> = ({
   }, [text]);
 
   const handleFocus = () => {
-    if (!disabled && !finished) {
+    if (!isTouchDevice && !disabled && !finished) {
       inputRef.current?.focus({ preventScroll: true });
     }
   };
@@ -197,6 +199,8 @@ const TypingAreaComponent: React.FC<TypingAreaProps> = ({
       className={`panel relative overflow-hidden rounded-2xl transition-all duration-200 ${
         disabled
           ? 'opacity-65 cursor-not-allowed'
+          : isTouchDevice
+          ? 'cursor-default border-[#00e5ff]/25'
           : 'cursor-text hover:border-[#00e5ff]/25 focus-within:border-[#00e5ff]/55 focus-within:shadow-[0_0_0_1px_rgba(0,229,255,0.2)]'
       }`}
     >
@@ -205,8 +209,13 @@ const TypingAreaComponent: React.FC<TypingAreaProps> = ({
         type="text"
         value={typed}
         disabled={disabled || finished}
+        readOnly={isTouchDevice}
+        inputMode={isTouchDevice ? 'none' : undefined}
+        tabIndex={isTouchDevice ? -1 : undefined}
         maxLength={maxLength ?? text.length}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          if (!isTouchDevice) onChange(e.target.value);
+        }}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onPaste={(e) => e.preventDefault()}
@@ -220,13 +229,15 @@ const TypingAreaComponent: React.FC<TypingAreaProps> = ({
         className="pointer-events-none absolute opacity-0 h-px w-px text-[16px]"
       />
 
-      <div className="flex items-center justify-between border-b border-white/[0.06] px-3.5 py-2 sm:px-5 sm:py-2.5 text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500">
+      <div className="flex items-center justify-between border-b border-white/[0.06] px-3.5 py-1.5 sm:px-5 sm:py-2.5 text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500">
         <span className="flex items-center gap-2">
           <Keyboard className="h-3.5 w-3.5 text-[#00e5ff]" />
           {finished
             ? 'Passage complete'
             : disabled
             ? 'Get ready...'
+            : isTouchDevice
+            ? 'Velocity keyboard active'
             : typed.length === 0
             ? placeholderHint
             : focused
@@ -240,8 +251,8 @@ const TypingAreaComponent: React.FC<TypingAreaProps> = ({
 
       <div
         ref={scrollContainerRef}
-        className={`relative overflow-y-auto break-words px-3.5 py-3.5 sm:px-7 sm:py-6 font-mono-telemetry leading-[1.78] sm:leading-[1.92] tracking-[0.012em] sm:tracking-[0.015em] select-none ${
-          compact ? 'max-h-[145px] sm:max-h-[165px] text-[16px] sm:text-xl' : 'max-h-[210px] sm:max-h-[250px] text-[16px] sm:text-[22px]'
+        className={`relative overflow-y-auto break-words px-3.5 py-2.5 sm:px-7 sm:py-6 font-mono-telemetry leading-[1.68] sm:leading-[1.92] tracking-[0.012em] sm:tracking-[0.015em] select-none ${
+          compact ? 'max-h-[120px] sm:max-h-[165px] text-[15px] sm:text-xl' : 'max-h-[165px] sm:max-h-[250px] text-[16px] sm:text-[22px]'
         }`}
       >
         <div ref={innerRef} className="relative">

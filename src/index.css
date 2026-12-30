@@ -244,3 +244,111 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Gen-Z Custom Mobile Keyboard — GPU-only animations & active bottom clearance */
+body.has-custom-kb {
+  padding-bottom: calc(var(--custom-kb-height, 0px) + 12px);
+}
+
+body.has-custom-kb .kb-compact-track {
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.25rem !important;
+}
+
+@keyframes kbAuraSweep {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.kb-aura-bar {
+  background-size: 260% 100%;
+  animation: kbAuraSweep 2.6s linear infinite;
+}
+
+.kb-aura-overdrive {
+  background-size: 320% 100%;
+  animation: kbAuraSweep 1.15s linear infinite;
+}
+
+@keyframes kbShockwave {
+  0% {
+    transform: translate(-50%, -50%) scale(0.35);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.95);
+    opacity: 0;
+  }
+}
+
+.kb-shockwave {
+  animation: kbShockwave 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes kbMissShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-3px, 0, 0); }
+  50% { transform: translate3d(3px, 0, 0); }
+  75% { transform: translate3d(-2px, 0, 0); }
+}
+
+.kb-miss-shake {
+  animation: kbMissShake 0.13s ease-in-out;
+}
+
+@keyframes kbPopBubble {
+  0% {
+    transform: translate(-50%, 6px) scale(0.84);
+    opacity: 0;
+  }
+  20% {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -4px) scale(0.96);
+    opacity: 0;
+  }
+}
+
+.kb-pop-bubble {
+  animation: kbPopBubble 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes kbChevronPulse {
+  0%, 100% { opacity: 0.38; transform: scaleX(0.96); }
+  50% { opacity: 0.95; transform: scaleX(1.04); }
+}
+
+.kb-chevron-pulse {
+  animation: kbChevronPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes kbGuidePulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.65), 0 0 10px rgba(0, 229, 255, 0.25); }
+  50% { box-shadow: 0 0 0 1.5px rgba(0, 229, 255, 0.95), 0 0 16px rgba(0, 229, 255, 0.45); }
+}
+
+.kb-guide-pulse {
+  animation: kbGuidePulse 1.15s ease-in-out infinite;
+}
+
+.genz-kb-dock {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kb-aura-bar,
+  .kb-aura-overdrive,
+  .kb-shockwave,
+  .kb-miss-shake,
+  .kb-pop-bubble,
+  .kb-chevron-pulse,
+  .kb-guide-pulse {
+    animation: none !important;
+  }
+}

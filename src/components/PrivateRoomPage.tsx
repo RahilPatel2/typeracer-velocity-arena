@@ -25,6 +25,7 @@ import {
 import { RaceTrack } from './RaceTrack';
 import { TypingArea } from './TypingArea';
 import { SingleWordStage } from './SingleWordStage';
+import { GenZKeyboard } from './GenZKeyboard';
 import { LetterReflexRoomArena } from './LetterReflexRoomArena';
 import { RaceLeaderboard } from './RaceLeaderboard';
 import { CarSvg } from './CarSvg';
@@ -1317,6 +1318,30 @@ export const PrivateRoomPage: React.FC<PrivateRoomPageProps> = ({
                   Checkered flag crossed! Waiting for remaining drivers to finish...
                 </div>
               )}
+
+              <GenZKeyboard
+                visible={(room.status === 'countdown' || room.status === 'racing') && !finishedRef.current}
+                disabled={room.status === 'countdown'}
+                allowMinimize={room.status !== 'countdown'}
+                globalSoundEnabled={settings.soundEnabled}
+                wpm={isSingleWordRoom ? mySwMetrics?.wpm ?? 0 : myParagraphMetrics?.wpm ?? 0}
+                accuracy={isSingleWordRoom ? mySwMetrics?.accuracy ?? 100 : myParagraphMetrics?.accuracy ?? 100}
+                expectedChar={
+                  isSingleWordRoom
+                    ? swEngine.currentWord[swEngine.typed.length]
+                    : room.text[typed.length]
+                }
+                onChar={(ch) => {
+                  if (isSingleWordRoom) swEngine.appendChar(ch);
+                  else handleParagraphChange(typedRef.current + ch);
+                }}
+                onBackspace={() => {
+                  if (isSingleWordRoom) swEngine.backspaceChar();
+                  else if (typedRef.current.length > 0) {
+                    handleParagraphChange(typedRef.current.slice(0, -1));
+                  }
+                }}
+              />
             </>
           )}
         </div>

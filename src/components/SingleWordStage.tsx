@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Keyboard } from 'lucide-react';
+import { useIsTouchDevice } from '../hooks/useIsTouchDevice';
 
 interface SingleWordStageProps {
   word: string;
@@ -34,17 +35,18 @@ export const SingleWordStage: React.FC<SingleWordStageProps> = ({
   const caretRef = useRef<HTMLDivElement>(null);
   const charRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const [focused, setFocused] = useState(false);
+  const isTouchDevice = useIsTouchDevice();
 
   const targetXRef = useRef(0);
   const currentXRef = useRef(0);
   const initializedRef = useRef(false);
 
-  // Auto-keep input focused effortlessly
+  // Auto-keep input focused effortlessly on desktop (suppressed on touch devices)
   useEffect(() => {
-    if (!disabled && !finished) {
+    if (!isTouchDevice && !disabled && !finished) {
       inputRef.current?.focus({ preventScroll: true });
     }
-  }, [disabled, finished, wordIndex]);
+  }, [isTouchDevice, disabled, finished, wordIndex]);
 
   // Reset char refs on word change
   useEffect(() => {
@@ -107,7 +109,7 @@ export const SingleWordStage: React.FC<SingleWordStageProps> = ({
   }, []);
 
   const focusInput = () => {
-    if (!disabled && !finished) {
+    if (!isTouchDevice && !disabled && !finished) {
       inputRef.current?.focus({ preventScroll: true });
     }
   };
@@ -118,17 +120,24 @@ export const SingleWordStage: React.FC<SingleWordStageProps> = ({
       className={`panel relative overflow-hidden rounded-3xl transition-all duration-200 ${
         disabled
           ? 'opacity-65 cursor-not-allowed'
+          : isTouchDevice
+          ? 'cursor-default border-[#00e5ff]/25'
           : 'cursor-text hover:border-[#00e5ff]/30 focus-within:border-[#00e5ff]/60 focus-within:shadow-[0_0_0_1px_rgba(0,229,255,0.22),0_0_40px_-16px_rgba(0,229,255,0.28)]'
       }`}
     >
-      {/* Hidden keyboard capture */}
+      {/* Hidden keyboard capture (disabled on touch so native OS keyboard never pops up) */}
       <input
         ref={inputRef}
         type="text"
         value={typed}
         disabled={disabled || finished}
+        readOnly={isTouchDevice}
+        inputMode={isTouchDevice ? 'none' : undefined}
+        tabIndex={isTouchDevice ? -1 : undefined}
         maxLength={word.length}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          if (!isTouchDevice) onChange(e.target.value);
+        }}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onPaste={(e) => e.preventDefault()}
@@ -143,13 +152,15 @@ export const SingleWordStage: React.FC<SingleWordStageProps> = ({
       />
 
       {/* Top status bar */}
-      <div className="flex items-center justify-between border-b border-white/[0.06] px-3.5 py-2 sm:px-5 sm:py-2.5 text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500">
+      <div className="flex items-center justify-between border-b border-white/[0.06] px-3.5 py-1.5 sm:px-5 sm:py-2.5 text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500">
         <span className="flex items-center gap-2">
           <Keyboard className="h-3.5 w-3.5 text-[#00e5ff]" />
           {finished
             ? 'Session finished'
             : disabled
             ? 'Get ready...'
+            : isTouchDevice
+            ? 'Velocity keyboard active'
             : wordIndex === 0 && typed.length === 0
             ? hint
             : focused
@@ -167,7 +178,7 @@ export const SingleWordStage: React.FC<SingleWordStageProps> = ({
         animate={errorPulse > 0 ? { x: [0, -5, 5, -3, 0] } : { x: 0 }}
         transition={{ duration: 0.16, ease: 'easeOut' }}
         className={`relative flex items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_center,rgba(0,229,255,0.06),transparent_68%)] select-none ${
-          compact ? 'min-h-[140px] py-8' : 'min-h-[210px] sm:min-h-[240px] py-12'
+          compact ? 'min-h-[104px] py-5 sm:min-h-[140px] sm:py-8' : 'min-h-[132px] py-7 sm:min-h-[240px] sm:py-12'
         }`}
       >
         <AnimatePresence mode="wait" initial={false}>

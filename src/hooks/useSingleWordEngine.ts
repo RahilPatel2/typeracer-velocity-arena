@@ -266,6 +266,21 @@ export function useSingleWordEngine({
     return errs;
   }, []);
 
+  /** Ref-backed helpers prevent dropped keystrokes during multi-thumb bursts */
+  const appendChar = useCallback(
+    (ch: string) => {
+      if (!ch || ch === ' ' || ch === '\n') return;
+      handleInput(typedRef.current + ch);
+    },
+    [handleInput]
+  );
+
+  const backspaceChar = useCallback(() => {
+    const curr = typedRef.current;
+    if (curr.length === 0) return;
+    handleInput(curr.slice(0, -1));
+  }, [handleInput]);
+
   return {
     currentWord,
     wordIndex,
@@ -276,6 +291,8 @@ export function useSingleWordEngine({
     incorrectChars,
     errorPulse,
     handleInput,
+    appendChar,
+    backspaceChar,
     reset,
     getLiveSnapshot,
     consumeErrorsThisSec,

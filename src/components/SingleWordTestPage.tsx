@@ -15,6 +15,7 @@ import {
   Activity,
 } from 'lucide-react';
 import { SingleWordStage } from './SingleWordStage';
+import { GenZKeyboard } from './GenZKeyboard';
 import { WpmChart } from './WpmChart';
 import { ModeTogglePill } from './ModeTogglePill';
 import { useSingleWordEngine } from '../hooks/useSingleWordEngine';
@@ -82,6 +83,7 @@ export const SingleWordTestPage: React.FC<SingleWordTestPageProps> = ({
   const startTimeRef = useRef<number>(0);
   const lastSampleSecRef = useRef<number>(0);
   const savedRef = useRef<boolean>(false);
+  const [kbOpenSignal, setKbOpenSignal] = useState(0);
 
   const handleFirstKey = useCallback(() => {
     if (phase === 'ready') {
@@ -107,6 +109,7 @@ export const SingleWordTestPage: React.FC<SingleWordTestPageProps> = ({
       lastSampleSecRef.current = 0;
       savedRef.current = false;
       setPhase('ready');
+      setKbOpenSignal((n) => n + 1);
     },
     [wordLength, durationSec, engine]
   );
@@ -584,6 +587,16 @@ export const SingleWordTestPage: React.FC<SingleWordTestPageProps> = ({
           </div>
         </motion.div>
       )}
+
+      <GenZKeyboard
+        visible={phase === 'ready' || phase === 'running'}
+        expectedChar={engine.currentWord[engine.typed.length]}
+        wpm={live.wpm}
+        accuracy={live.accuracy}
+        openSignal={kbOpenSignal}
+        onChar={engine.appendChar}
+        onBackspace={engine.backspaceChar}
+      />
     </div>
   );
 };
