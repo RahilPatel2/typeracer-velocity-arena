@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 
 /**
- * Private personalized story stored EXCLUSIVELY on the server & in SQLite `private_paragraphs`.
+ * Private personalized story stored EXCLUSIVELY on the server & database (`private_paragraphs`).
  * Never import this file from frontend code, never add it to public JSON libraries,
  * never include it in sitemaps, search indexes, or Socket.IO broadcasts to unauthorized users.
  */
@@ -30,19 +30,19 @@ export const ALLOWED_NAME_VARIATIONS = [
 const ALLOWED_NAME_SET = new Set(ALLOWED_NAME_VARIATIONS);
 const MAITRI_TOKEN_RE = /^(?:maitri|maitree|maitry|maitrii|maitryi|maitriben|maitreeben)$/i;
 
-export function seedPrivateParagraph(store) {
+export async function seedPrivateParagraph(store) {
   const now = Date.now();
-  store.statements.upsertPrivateParagraph.run(
-    PRIVATE_STORY_ID,
-    'fundamentals',
-    'easy',
-    PRIVATE_STORY_FULL_TEXT,
-    JSON.stringify(PRIVATE_STORY_SENTENCES),
-    JSON.stringify(ALLOWED_NAME_VARIATIONS),
-    now,
-    now
-  );
-  return store.statements.findPrivateParagraphById.get(PRIVATE_STORY_ID);
+  await store.repo.upsertPrivateParagraph({
+    id: PRIVATE_STORY_ID,
+    category: 'fundamentals',
+    difficulty: 'easy',
+    text: PRIVATE_STORY_FULL_TEXT,
+    sentences: PRIVATE_STORY_SENTENCES,
+    recipientNames: ALLOWED_NAME_VARIATIONS,
+    createdAt: now,
+    updatedAt: now,
+  });
+  return store.repo.findPrivateParagraphById(PRIVATE_STORY_ID);
 }
 
 export function normalizeRecipientName(fullName) {
@@ -53,12 +53,6 @@ export function normalizeRecipientName(fullName) {
     .toLowerCase();
 }
 
-/**
- * Matches ANY case-insensitive name combination containing Maitri / Maitree
- * in any word order (e.g., "Maitri", "Maitree", "Maitri Dave", "Dave Maitri",
- * "Maitree Dave", "Maitri Pambhar", "Pambhar Maitree", "Ms. Maitri-Dave",
- * "Maitri Rahil Pambhar", etc.).
- */
 export function isMatchingRecipientName(fullName) {
   const norm = normalizeRecipientName(fullName);
   if (!norm) return false;
@@ -114,14 +108,14 @@ function logStoryDiagnostic(details) {
   console.log('[private-story]', JSON.stringify(details));
 }
 
-export function createPrivateStoryHandlers(store, authHandlers) {
-  const { statements } = store;
+export async function createPrivateStoryHandlers(store, authHandlers) {
+  const { repo } = store;
 
-  // Idempotently replace/update the single private story record in SQLite (zero duplicates)
-  seedPrivateParagraph(store);
+  // Idempotently replace/update the single private story record in MongoDB / SQLite
+  await seedPrivateParagraph(store);
 
-  function loadStoredStory() {
-    const row = statements.findPrivateParagraphById.get(PRIVATE_STORY_ID);
+  async function loadStoredStory() {
+    const row = await repo.findPrivateParagraphById(PRIVATE_STORY_ID);
     if (!row) return null;
     try {
       const sentences = JSON.parse(row.sentences_json);
@@ -143,7 +137,14 @@ export function createPrivateStoryHandlers(store, authHandlers) {
     }
   }
 
-  function checkUserAuthorization(user) {
+  /**
+   * Strict multi-factor authorization:
+   * 1. Case-insensitive Maitri/Maitree name variation match.
+   * 2. Explicit owner-controlled authorization via verified email allowlist,
+   *    redeemed private invite code, or explicit DB owner grant.
+   * Name matching ALONE is never sufficient!
+   */
+  async function checkUserAuthorization(user) {
     if (!user) return { authorized: false, source: null, reason: 'no_user' };
 
     const normalizedName = normalizeRecipientName(user.fullName);
@@ -151,253 +152,270 @@ export function createPrivateStoryHandlers(store, authHandlers) {
       return { authorized: false, source: null, reason: 'name_mismatch', normalizedName };
     }
 
-    const grant = statements.findPrivateStoryAccess.get(user.id);
-    if (grant) {
+    const grant = await repo.findPrivateStoryAccess(user.id);
+    if (grant && grant.source !== 'name_match') {
       return { authorized: true, source: grant.source, grant, reason: 'explicit_grant', normalizedName };
     }
 
-    // Strict verified-email allowlist enforcement when enabled via env vars
-    if (
-      process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true' ||
-      getAllowlistedEmails().size > 0
-    ) {
-      if (isEmailAllowlisted(user)) {
-        const now = Date.now();
-        statements.upsertPrivateStoryGrant.run(user.id, 'allowlist', now);
-        return {
-          authorized: true,
-          source: 'allowlist',
-          grant: statements.findPrivateStoryAccess.get(user.id),
-          reason: 'email_allowlist',
-          normalizedName,
-        };
-      }
+    if (isEmailAllowlisted(user)) {
+      const now = Date.now();
+      await repo.upsertPrivateStoryGrant(user.id, 'allowlist', now);
       return {
-        authorized: false,
-        source: null,
-        reason:
-          process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true'
-            ? 'email_not_verified'
-            : 'not_in_allowlist',
+        authorized: true,
+        source: 'allowlist',
+        grant: await repo.findPrivateStoryAccess(user.id),
+        reason: 'email_allowlist',
         normalizedName,
       };
     }
 
-    // Local/default mode when no allowlist env var is configured: match Maitri/Maitree variations
-    const now = Date.now();
-    statements.upsertPrivateStoryGrant.run(user.id, 'name_match', now);
-    return {
-      authorized: true,
-      source: 'name_match',
-      grant: statements.findPrivateStoryAccess.get(user.id),
-      reason: 'name_match',
-      normalizedName,
-    };
+    const allowlistSize = getAllowlistedEmails().size;
+    const requireVerified = process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL === 'true';
+    const reason =
+      allowlistSize === 0
+        ? 'not_authorized_no_allowlist_or_grant'
+        : requireVerified && !user.emailVerified
+        ? 'email_not_verified'
+        : 'not_in_allowlist_or_grant';
+
+    return { authorized: false, source: null, reason, normalizedName };
   }
 
-  function getStatus(req, res) {
-    const resolved = authHandlers.resolveAuthenticatedSession(req);
-    if (!resolved) {
-      res.status(401).json({ available: false });
-      return;
-    }
+  async function getStatus(req, res) {
+    try {
+      const resolved = await authHandlers.resolveAuthenticatedSession(req);
+      if (!resolved) {
+        res.status(401).json({ available: false });
+        return;
+      }
 
-    const stored = loadStoredStory();
-    const auth = checkUserAuthorization(resolved.user);
-    if (!stored || !auth.authorized) {
-      res.status(404).json({ available: false });
-      return;
-    }
+      const stored = await loadStoredStory();
+      const auth = await checkUserAuthorization(resolved.user);
+      if (!stored || !auth.authorized) {
+        res.status(404).json({ available: false });
+        return;
+      }
 
-    const completedCount = auth.grant?.completed_count || 0;
-    const sequenceComplete = completedCount >= REQUIRED_CONSECUTIVE_COMPLETIONS;
-    res.json({
-      available: !sequenceComplete,
-      completedCount,
-      requiredCompletions: REQUIRED_CONSECUTIVE_COMPLETIONS,
-      sequenceComplete,
-    });
-  }
-
-  function unlockWithInvite(req, res) {
-    const resolved = authHandlers.resolveAuthenticatedSession(req);
-    if (!resolved) {
-      res.status(401).json({ error: 'Authentication required.' });
-      return;
-    }
-
-    const normalizedName = normalizeRecipientName(resolved.user.fullName);
-    if (!isMatchingRecipientName(resolved.user.fullName)) {
-      res.status(403).json({ error: 'This invitation code is not valid for this account.' });
-      return;
-    }
-
-    if (!verifyInviteCode(req.body?.code)) {
-      res.status(403).json({ error: 'Invalid or unavailable invitation code.' });
-      return;
-    }
-
-    const now = Date.now();
-    statements.upsertPrivateStoryGrant.run(resolved.user.id, 'invite', now);
-    logStoryDiagnostic({
-      event: 'unlock',
-      userId: resolved.user.id,
-      normalizedName,
-      authorized: true,
-      source: 'invite',
-      status: 200,
-    });
-    res.json({ unlocked: true });
-  }
-
-  function getStory(req, res) {
-    const resolved = authHandlers.resolveAuthenticatedSession(req);
-    if (!resolved) {
-      res.status(401).json({ available: false });
-      return;
-    }
-
-    const mode = req.query?.mode === 'race' ? 'race' : 'practice';
-    const forceId = req.params?.id;
-    const stored = loadStoredStory();
-    const auth = checkUserAuthorization(resolved.user);
-
-    if (!stored || !auth.authorized) {
-      logStoryDiagnostic({
-        event: 'fetch',
-        mode,
-        userId: resolved.user.id,
-        normalizedName: auth.normalizedName,
-        storyExists: Boolean(stored),
-        authorized: false,
-        reason: !stored ? 'story_missing' : auth.reason,
-        status: 404,
+      const completedCount = auth.grant?.completed_count || 0;
+      const sequenceComplete = completedCount >= REQUIRED_CONSECUTIVE_COMPLETIONS;
+      res.json({
+        available: !sequenceComplete,
+        completedCount,
+        requiredCompletions: REQUIRED_CONSECUTIVE_COMPLETIONS,
+        sequenceComplete,
       });
-      res.status(404).json({ available: false });
-      return;
+    } catch (err) {
+      console.error('[private-story:status]', err);
+      res.status(500).json({ available: false });
     }
+  }
 
-    if (forceId && forceId !== stored.id) {
-      res.status(404).json({ available: false });
-      return;
+  async function unlockWithInvite(req, res) {
+    try {
+      const resolved = await authHandlers.resolveAuthenticatedSession(req);
+      if (!resolved) {
+        res.status(401).json({ error: 'Authentication required.' });
+        return;
+      }
+
+      const normalizedName = normalizeRecipientName(resolved.user.fullName);
+      if (!isMatchingRecipientName(resolved.user.fullName)) {
+        logStoryDiagnostic({
+          event: 'unlock',
+          userId: resolved.user.id,
+          normalizedName,
+          authorized: false,
+          reason: 'name_mismatch',
+          status: 403,
+        });
+        res.status(403).json({ error: 'This invitation code is not valid for this account.' });
+        return;
+      }
+
+      if (!verifyInviteCode(req.body?.code)) {
+        logStoryDiagnostic({
+          event: 'unlock',
+          userId: resolved.user.id,
+          normalizedName,
+          authorized: false,
+          reason: 'invalid_invite_code',
+          status: 403,
+        });
+        res.status(403).json({ error: 'Invalid or unavailable invitation code.' });
+        return;
+      }
+
+      const now = Date.now();
+      await repo.upsertPrivateStoryGrant(resolved.user.id, 'invite', now);
+      logStoryDiagnostic({
+        event: 'unlock',
+        userId: resolved.user.id,
+        normalizedName,
+        authorized: true,
+        source: 'invite',
+        status: 200,
+      });
+      res.json({ unlocked: true });
+    } catch (err) {
+      console.error('[private-story:unlock]', err);
+      res.status(500).json({ error: 'Could not verify invitation code.' });
     }
+  }
 
-    const grant = auth.grant;
-    const completedCount = grant?.completed_count || 0;
-    const sequenceComplete = completedCount >= REQUIRED_CONSECUTIVE_COMPLETIONS;
+  async function getStory(req, res) {
+    try {
+      const resolved = await authHandlers.resolveAuthenticatedSession(req);
+      if (!resolved) {
+        res.status(401).json({ available: false });
+        return;
+      }
 
-    // After 3 successful completions in Paragraph Practice, return to normal DSA/definition paragraphs.
-    if (mode === 'practice' && !forceId && sequenceComplete) {
+      const mode = req.query?.mode === 'race' ? 'race' : 'practice';
+      const forceId = req.params?.id;
+      const stored = await loadStoredStory();
+      const auth = await checkUserAuthorization(resolved.user);
+
+      if (!stored || !auth.authorized) {
+        logStoryDiagnostic({
+          event: 'fetch',
+          mode,
+          userId: resolved.user.id,
+          normalizedName: auth.normalizedName,
+          storyExists: Boolean(stored),
+          authorized: false,
+          reason: !stored ? 'story_missing' : auth.reason,
+          status: 404,
+        });
+        res.status(404).json({ available: false });
+        return;
+      }
+
+      if (forceId && forceId !== stored.id) {
+        res.status(404).json({ available: false });
+        return;
+      }
+
+      const grant = auth.grant;
+      const completedCount = grant?.completed_count || 0;
+      const sequenceComplete = completedCount >= REQUIRED_CONSECUTIVE_COMPLETIONS;
+
+      if (mode === 'practice' && !forceId && sequenceComplete) {
+        logStoryDiagnostic({
+          event: 'fetch',
+          mode,
+          userId: resolved.user.id,
+          normalizedName: auth.normalizedName,
+          authorized: true,
+          selection: 'sequence_complete_normal_mode',
+          completedCount,
+          status: 200,
+        });
+        res.json({
+          available: false,
+          completedCount,
+          requiredCompletions: REQUIRED_CONSECUTIVE_COMPLETIONS,
+          sequenceComplete: true,
+        });
+        return;
+      }
+
+      const now = Date.now();
+      const requestCount = (grant?.request_count || 0) + 1;
+      await repo.markPrivateStoryServed(
+        resolved.user.id,
+        grant?.first_seen_at ?? now,
+        now,
+        (grant?.seen_count || 0) + 1,
+        requestCount
+      );
+
       logStoryDiagnostic({
         event: 'fetch',
         mode,
         userId: resolved.user.id,
         normalizedName: auth.normalizedName,
         authorized: true,
-        selection: 'sequence_complete_normal_mode',
+        source: auth.source,
+        selection: mode === 'practice' ? `sequence_${completedCount + 1}_of_3` : 'race_authorized',
         completedCount,
         status: 200,
       });
+
       res.json({
-        available: false,
+        available: true,
         completedCount,
         requiredCompletions: REQUIRED_CONSECUTIVE_COMPLETIONS,
-        sequenceComplete: true,
+        sequenceComplete,
+        entry: {
+          id: stored.id,
+          category: stored.category,
+          difficulty: stored.difficulty,
+          kind: 'paragraph',
+          text: stored.text,
+          lines: stored.sentences,
+          lineCount: stored.sentences.length,
+          mode,
+        },
       });
-      return;
+    } catch (err) {
+      console.error('[private-story:get]', err);
+      res.status(500).json({ available: false });
     }
-
-    const now = Date.now();
-    const requestCount = (grant?.request_count || 0) + 1;
-    statements.markPrivateStoryServed.run(
-      grant?.first_seen_at ?? now,
-      now,
-      (grant?.seen_count || 0) + 1,
-      requestCount,
-      resolved.user.id
-    );
-
-    // Always serve the EXACT updated full paragraph text identically across all 3 consecutive appearances
-    // regardless of category, difficulty, or line-count filter!
-    logStoryDiagnostic({
-      event: 'fetch',
-      mode,
-      userId: resolved.user.id,
-      normalizedName: auth.normalizedName,
-      authorized: true,
-      source: auth.source,
-      selection: mode === 'practice' ? `sequence_${completedCount + 1}_of_3` : 'race_authorized',
-      completedCount,
-      status: 200,
-    });
-
-    res.json({
-      available: true,
-      completedCount,
-      requiredCompletions: REQUIRED_CONSECUTIVE_COMPLETIONS,
-      sequenceComplete,
-      entry: {
-        id: stored.id,
-        category: stored.category,
-        difficulty: stored.difficulty,
-        kind: 'paragraph',
-        text: stored.text,
-        lines: stored.sentences,
-        lineCount: stored.sentences.length,
-        mode,
-      },
-    });
   }
 
-  function recordCompletion(req, res) {
-    const resolved = authHandlers.resolveAuthenticatedSession(req);
-    if (!resolved) {
-      res.status(401).json({ error: 'Authentication required.' });
-      return;
+  async function recordCompletion(req, res) {
+    try {
+      const resolved = await authHandlers.resolveAuthenticatedSession(req);
+      if (!resolved) {
+        res.status(401).json({ error: 'Authentication required.' });
+        return;
+      }
+
+      const auth = await checkUserAuthorization(resolved.user);
+      if (!auth.authorized) {
+        res.status(404).json({ ok: false });
+        return;
+      }
+
+      if (req.body?.id !== PRIVATE_STORY_ID) {
+        res.status(400).json({ ok: false, error: 'Invalid passage identifier.' });
+        return;
+      }
+
+      await repo.incrementPrivateStoryCompletion(resolved.user.id, Date.now());
+      const updated = await repo.findPrivateStoryAccess(resolved.user.id);
+      const completedCount = updated?.completed_count || 0;
+      const sequenceComplete = completedCount >= REQUIRED_CONSECUTIVE_COMPLETIONS;
+
+      logStoryDiagnostic({
+        event: 'complete',
+        userId: resolved.user.id,
+        normalizedName: auth.normalizedName,
+        authorized: true,
+        completedCount,
+        sequenceComplete,
+        status: 200,
+      });
+
+      res.json({
+        ok: true,
+        completedCount,
+        requiredCompletions: REQUIRED_CONSECUTIVE_COMPLETIONS,
+        sequenceComplete,
+      });
+    } catch (err) {
+      console.error('[private-story:complete]', err);
+      res.status(500).json({ ok: false });
     }
-
-    const auth = checkUserAuthorization(resolved.user);
-    if (!auth.authorized) {
-      res.status(404).json({ ok: false });
-      return;
-    }
-
-    if (req.body?.id !== PRIVATE_STORY_ID) {
-      res.status(400).json({ ok: false, error: 'Invalid passage identifier.' });
-      return;
-    }
-
-    const now = Date.now();
-    statements.incrementPrivateStoryCompletion.run(now, resolved.user.id);
-    const updated = statements.findPrivateStoryAccess.get(resolved.user.id);
-    const completedCount = updated?.completed_count || 0;
-    const sequenceComplete = completedCount >= REQUIRED_CONSECUTIVE_COMPLETIONS;
-
-    logStoryDiagnostic({
-      event: 'complete',
-      userId: resolved.user.id,
-      normalizedName: auth.normalizedName,
-      authorized: true,
-      completedCount,
-      sequenceComplete,
-      status: 200,
-    });
-
-    res.json({
-      ok: true,
-      completedCount,
-      requiredCompletions: REQUIRED_CONSECUTIVE_COMPLETIONS,
-      sequenceComplete,
-    });
   }
 
-  function areAllUsersAuthorized(userIds) {
+  async function areAllUsersAuthorized(userIds) {
     if (!Array.isArray(userIds) || userIds.length === 0) return false;
     for (const uid of userIds) {
       if (!uid) return false;
-      const row = statements.findUserById.get(uid);
+      const row = await repo.findUserById(uid);
       if (!row) return false;
-      const auth = checkUserAuthorization({
+      const auth = await checkUserAuthorization({
         id: row.id,
         fullName: row.full_name,
         email: row.email,
@@ -408,10 +426,10 @@ export function createPrivateStoryHandlers(store, authHandlers) {
     return true;
   }
 
-  function getAuthorizedParagraphForRoom(userIds) {
-    const stored = loadStoredStory();
+  async function getAuthorizedParagraphForRoom(userIds) {
+    const stored = await loadStoredStory();
     if (!stored) return null;
-    if (!areAllUsersAuthorized(userIds)) return null;
+    if (!(await areAllUsersAuthorized(userIds))) return null;
     return stored.text;
   }
 

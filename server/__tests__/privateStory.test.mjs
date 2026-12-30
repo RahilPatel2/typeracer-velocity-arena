@@ -18,10 +18,10 @@ import {
 const EXPECTED_TEXT =
   "Back in ninth grade, Rahil Pambhar first caught a glimpse of Maitri Dave, little knowing that this girl would one day become the most special person in his life. Later, they met at tuition, where Maitri's playful nature and her love for getting involved in activities usually done by boys made her stand out. They soon became close friends, texting every day, sharing reels and laughing together. After three and a half beautiful years of friendship, Maitri finally proposed to Rahil, who happily said yes, even though he had already fallen in love with her. What started as a friendship turned into a beautiful love story, and even after four and a half years together, they are still writing their story, one moment at a time. :')";
 
-function startTestServer(dbPath) {
+async function startTestServer(dbPath) {
   const store = createDatabase(dbPath);
   const authHandlers = createAuthHandlers(store);
-  const storyHandlers = createPrivateStoryHandlers(store, authHandlers);
+  const storyHandlers = await createPrivateStoryHandlers(store, authHandlers);
 
   const app = express();
   app.use(express.json());
@@ -79,7 +79,7 @@ describe('updated personalized paragraph & 3-completion sequence', () => {
   let ctx;
 
   beforeEach(async () => {
-    delete process.env.PRIVATE_STORY_EMAIL_ALLOWLIST;
+    process.env.PRIVATE_STORY_EMAIL_ALLOWLIST = 'maitri@example.com,real.maitri@example.com,real.maitri2@example.com';
     process.env.PRIVATE_STORY_INVITE_CODE_HASH = crypto
       .createHash('sha256')
       .update(testInviteCode)
@@ -102,7 +102,7 @@ describe('updated personalized paragraph & 3-completion sequence', () => {
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
-  it('replaces old story with exact updated wording and keeps a single private DB record', () => {
+  it('replaces old story with exact updated wording and keeps a single private DB record', async () => {
     expect(PRIVATE_STORY_FULL_TEXT).toBe(EXPECTED_TEXT);
     expect(REQUIRED_CONSECUTIVE_COMPLETIONS).toBe(3);
 
@@ -115,7 +115,7 @@ describe('updated personalized paragraph & 3-completion sequence', () => {
     expect(row.text.includes('Happy life.')).toBe(false);
 
     // Re-seeding updates in place instead of duplicating
-    createPrivateStoryHandlers(ctx.store, { resolveAuthenticatedSession: () => null });
+    await createPrivateStoryHandlers(ctx.store, { resolveAuthenticatedSession: async () => null });
     const after = ctx.store.db.prepare('SELECT COUNT(*) AS c FROM private_paragraphs').get();
     expect(after.c).toBe(1);
   });
@@ -231,8 +231,8 @@ describe('updated personalized paragraph & 3-completion sequence', () => {
       body: JSON.stringify({ id: PRIVATE_STORY_ID }),
     })).status).toBe(404);
 
-    // When allowlist is configured, name-only impersonators are blocked
-    process.env.PRIVATE_STORY_EMAIL_ALLOWLIST = 'real.maitri@example.com';
+    // When allowlist is unset, name-only impersonators are STILL blocked!
+    delete process.env.PRIVATE_STORY_EMAIL_ALLOWLIST;
     const imposter = await registerUser(
       ctx.baseUrl,
       'Maitri Dave',
@@ -242,6 +242,7 @@ describe('updated personalized paragraph & 3-completion sequence', () => {
     expect((await fetch(`${ctx.baseUrl}/api/private/story`, { headers: { Cookie: imposter.cookie } })).status).toBe(404);
 
     // Verified-email requirement blocks unverified allowlisted accounts
+    process.env.PRIVATE_STORY_EMAIL_ALLOWLIST = 'real.maitri@example.com';
     process.env.PRIVATE_STORY_REQUIRE_VERIFIED_EMAIL = 'true';
     const unverified = await registerUser(
       ctx.baseUrl,
@@ -260,8 +261,8 @@ describe('updated personalized paragraph & 3-completion sequence', () => {
       '9876543214'
     );
     process.env.PRIVATE_STORY_EMAIL_ALLOWLIST = 'real.maitri2@example.com';
-    expect(ctx.storyHandlers.getAuthorizedParagraphForRoom([allowed.user.id])).toBe(EXPECTED_TEXT);
-    expect(ctx.storyHandlers.getAuthorizedParagraphForRoom([allowed.user.id, stranger.user.id])).toBeNull();
+    expect(await ctx.storyHandlers.getAuthorizedParagraphForRoom([allowed.user.id])).toBe(EXPECTED_TEXT);
+    expect(await ctx.storyHandlers.getAuthorizedParagraphForRoom([allowed.user.id, stranger.user.id])).toBeNull();
   });
 
   it('keeps Featured Passage removed from UI and keeps story out of public data/static files', () => {

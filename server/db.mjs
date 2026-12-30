@@ -230,9 +230,92 @@ export function createDatabase(dbPath) {
     `),
   };
 
+  const repo = {
+    async findUserByEmail(normalizedEmail) {
+      return statements.findUserByEmail.get(normalizedEmail) || null;
+    },
+    async findUserByPhone(phoneE164) {
+      return statements.findUserByPhone.get(phoneE164) || null;
+    },
+    async findUserById(id) {
+      return statements.findUserById.get(id) || null;
+    },
+    async insertUser(u) {
+      statements.insertUser.run(
+        u.id,
+        u.fullName,
+        u.normalizedName,
+        u.email,
+        u.normalizedEmail,
+        u.phoneE164,
+        u.countryCode,
+        u.callingCode,
+        u.emailVerified ? 1 : 0,
+        u.phoneVerified ? 1 : 0,
+        u.accountStatus || 'active',
+        u.privacyConsentAt,
+        u.registeredAt,
+        u.lastLoginAt
+      );
+    },
+    async updateUserName(id, fullName, normalizedName) {
+      statements.updateUserName.run(fullName, normalizedName, id);
+    },
+    async deleteUserById(id) {
+      statements.deleteUserById.run(id);
+    },
+    async insertSession(s) {
+      statements.insertSession.run(s.id, s.userId, s.createdAt, s.lastSeenAt, s.expiresAt, s.userAgent || '');
+    },
+    async findSessionWithUser(sessionId) {
+      return statements.findSessionWithUser.get(sessionId) || null;
+    },
+    async refreshSession(sessionId, lastSeenAt, expiresAt) {
+      statements.refreshSession.run(lastSeenAt, expiresAt, sessionId);
+    },
+    async touchSession(sessionId, lastSeenAt) {
+      statements.touchSession.run(lastSeenAt, sessionId);
+    },
+    async revokeSession(sessionId, revokedAt) {
+      statements.revokeSession.run(revokedAt, sessionId);
+    },
+    async deleteExpiredSessions(now) {
+      statements.deleteExpiredSessions.run(now);
+    },
+    async findPrivateParagraphById(id) {
+      return statements.findPrivateParagraphById.get(id) || null;
+    },
+    async upsertPrivateParagraph(p) {
+      statements.upsertPrivateParagraph.run(
+        p.id,
+        p.category,
+        p.difficulty,
+        p.text,
+        JSON.stringify(p.sentences),
+        JSON.stringify(p.recipientNames),
+        p.createdAt,
+        p.updatedAt
+      );
+    },
+    async findPrivateStoryAccess(userId) {
+      return statements.findPrivateStoryAccess.get(userId) || null;
+    },
+    async upsertPrivateStoryGrant(userId, source, grantedAt) {
+      statements.upsertPrivateStoryGrant.run(userId, source, grantedAt);
+    },
+    async markPrivateStoryServed(userId, firstSeenAt, lastServedAt, seenCount, requestCount) {
+      statements.markPrivateStoryServed.run(firstSeenAt, lastServedAt, seenCount, requestCount, userId);
+    },
+    async incrementPrivateStoryCompletion(userId, lastServedAt) {
+      statements.incrementPrivateStoryCompletion.run(lastServedAt, userId);
+    },
+  };
+
   return {
+    kind: 'sqlite',
     db,
     statements,
+    repo,
     close() {
       db.close();
     },

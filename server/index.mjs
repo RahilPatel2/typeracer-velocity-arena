@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createDatabase } from './db.mjs';
+import { createMongoDatabase } from './mongoDb.mjs';
 import { createAuthHandlers, createRateLimiter } from './auth.mjs';
 import { createPrivateStoryHandlers } from './privateStory.mjs';
 
@@ -303,33 +304,61 @@ function getTargetWords(durationSec) {
 }
 
 const PORT = Number(process.env.PORT || 3001);
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || '*';
+const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || '';
 const DATABASE_PATH = process.env.DATABASE_PATH
   ? path.resolve(rootDir, process.env.DATABASE_PATH)
   : path.join(rootDir, 'data', 'typeracer.db');
 
-const authStore = createDatabase(DATABASE_PATH);
+const PRODUCTION_ORIGINS = [
+  'https://typeracer-velocity-arena.rahilpatel5182.workers.dev',
+];
+const DEV_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:3001',
+  'http://127.0.0.1:3001',
+];
+
+function buildAllowedOrigins() {
+  const set = new Set(PRODUCTION_ORIGINS);
+  if (process.env.NODE_ENV !== 'production') {
+    for (const o of DEV_ORIGINS) set.add(o);
+  }
+  if (CLIENT_ORIGIN && CLIENT_ORIGIN !== '*') {
+    for (const raw of CLIENT_ORIGIN.split(',')) {
+      const cleaned = raw.trim().replace(/\/+$/, '');
+      if (cleaned && cleaned !== '*') set.add(cleaned);
+    }
+  }
+  return set;
+}
+
+const allowedOrigins = buildAllowedOrigins();
+
+// Top-level async init: connect MongoDB Atlas when MONGODB_URI is set, else local SQLite fallback
+const authStore = process.env.MONGODB_URI
+  ? await createMongoDatabase(process.env.MONGODB_URI)
+  : createDatabase(DATABASE_PATH);
+
+console.log(
+  `[Database] Connected using ${authStore.kind}${authStore.dbName ? ` (${authStore.dbName})` : ''}`
+);
+
 const authHandlers = createAuthHandlers(authStore);
-const privateStoryHandlers = createPrivateStoryHandlers(authStore, authHandlers);
+const privateStoryHandlers = await createPrivateStoryHandlers(authStore, authHandlers);
 const authRateLimiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 const unlockRateLimiter = createRateLimiter({ windowMs: 15 * 60_000, max: 5 });
 
 const sessionCleanupInterval = setInterval(() => {
-  try {
-    authStore.statements.deleteExpiredSessions.run(Date.now());
-  } catch (err) {
+  void authStore.repo.deleteExpiredSessions(Date.now()).catch((err) => {
     console.error('[session-cleanup]', err);
-  }
+  });
 }, 60 * 60 * 1000);
 if (typeof sessionCleanupInterval.unref === 'function') {
   sessionCleanupInterval.unref();
 }
 
 const SITE_URL = String(process.env.SITE_URL || 'https://typeracer-velocity-arena.rahilpatel5182.workers.dev').replace(/\/+$/, '');
-const configuredAllowedOrigins =
-  CLIENT_ORIGIN === '*'
-    ? new Set()
-    : new Set(CLIENT_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean));
 
 const app = express();
 app.disable('x-powered-by');
@@ -370,7 +399,27 @@ app.use((req, res, next) => {
   next();
 });
 
-// CSRF protection: verify Origin matches Host or explicit CLIENT_ORIGIN allowlist on state-changing API routes
+// Explicit CORS middleware with credentials enabled (never wildcard '*' with credentials!)
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (typeof origin === 'string') {
+    const normalizedOrigin = origin.replace(/\/+$/, '');
+    if (allowedOrigins.has(normalizedOrigin)) {
+      res.setHeader('Access-Control-Allow-Origin', normalizedOrigin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+      res.setHeader('Vary', 'Origin');
+    }
+  }
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
+
+// CSRF protection: verify Origin matches Host or explicit allowedOrigins on state-changing API routes
 app.use('/api', (req, res, next) => {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
     next();
@@ -382,10 +431,11 @@ app.use('/api', (req, res, next) => {
     return;
   }
   try {
-    const parsedOrigin = new URL(String(origin));
+    const normalizedOrigin = String(origin).replace(/\/+$/, '');
+    const parsedOrigin = new URL(normalizedOrigin);
     const hostHeader = String(req.headers.host || '').toLowerCase();
     const sameHost = parsedOrigin.host.toLowerCase() === hostHeader;
-    const allowlisted = configuredAllowedOrigins.has(String(origin));
+    const allowlisted = allowedOrigins.has(normalizedOrigin);
     if (!sameHost && !allowlisted) {
       res.status(403).json({ error: 'Cross-origin request denied.' });
       return;
@@ -398,24 +448,6 @@ app.use('/api', (req, res, next) => {
 });
 
 app.use(express.json({ limit: '16kb' }));
-
-if (CLIENT_ORIGIN !== '*') {
-  app.use((req, res, next) => {
-    const origin = req.headers.origin;
-    if (typeof origin === 'string' && configuredAllowedOrigins.has(origin)) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Access-Control-Allow-Credentials', 'true');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
-      res.setHeader('Vary', 'Origin');
-    }
-    if (req.method === 'OPTIONS') {
-      res.status(204).end();
-      return;
-    }
-    next();
-  });
-}
 
 app.get('/robots.txt', (_req, res) => {
   res.type('text/plain').send(
@@ -448,7 +480,12 @@ app.get('/sitemap.xml', (_req, res) => {
 });
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', rooms: rooms.size, uptimeSec: Math.round(process.uptime()) });
+  res.json({
+    status: 'ok',
+    database: authStore.kind,
+    rooms: rooms.size,
+    uptimeSec: Math.round(process.uptime()),
+  });
 });
 
 app.post('/api/auth/register', authRateLimiter, authHandlers.register);
@@ -486,7 +523,7 @@ app.use('/api', (_req, res) => {
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: CLIENT_ORIGIN === '*' ? true : CLIENT_ORIGIN.split(',').map((o) => o.trim()),
+    origin: Array.from(allowedOrigins),
     methods: ['GET', 'POST'],
     credentials: true,
   },
@@ -640,12 +677,19 @@ function leaveCurrentRoom(socket) {
 
 io.on('connection', (socket) => {
   // Attach verified session userId server-side ONLY (never broadcast in serializeRoom!)
-  const resolvedSocketAuth = authHandlers.resolveAuthenticatedSession({
-    headers: { cookie: socket.handshake.headers.cookie || '' },
-  });
-  const socketAuthUserId = resolvedSocketAuth?.user?.id || null;
+  let socketAuthUserId = null;
+  const socketAuthReady = authHandlers
+    .resolveAuthenticatedSession({
+      headers: { cookie: socket.handshake.headers.cookie || '' },
+    })
+    .then((resolved) => {
+      socketAuthUserId = resolved?.user?.id || null;
+      return socketAuthUserId;
+    })
+    .catch(() => null);
 
-  socket.on('room:create', ({ player, settings }) => {
+  socket.on('room:create', async ({ player, settings }) => {
+    await socketAuthReady;
     leaveCurrentRoom(socket);
 
     let code = generateRoomCode();
@@ -709,7 +753,8 @@ io.on('connection', (socket) => {
     broadcastRoom(code);
   });
 
-  socket.on('room:join', ({ code, player } = {}) => {
+  socket.on('room:join', async ({ code, player } = {}) => {
+    await socketAuthReady;
     const cleanCode = normalizeRoomCode(code);
     const room = rooms.get(cleanCode);
     if (!room) {
@@ -789,7 +834,7 @@ io.on('connection', (socket) => {
     broadcastRoom(cleanCode);
   });
 
-  socket.on('room:start', ({ code } = {}) => {
+  socket.on('room:start', async ({ code } = {}) => {
     const cleanCode = normalizeRoomCode(code);
     const room = rooms.get(cleanCode);
     if (!room || room.hostId !== socket.id || room.status !== 'lobby') return;
@@ -797,25 +842,20 @@ io.on('connection', (socket) => {
     clearTimers(room);
     touchRoom(room);
     room.targetWords = getTargetWords(room.settings.durationSec);
-    const roomParagraphText =
+    const privateRoomText =
       room.settings.gameMode === 'paragraph' && room.settings.textMode === 'paragraph'
-        ? privateStoryHandlers.getAuthorizedParagraphForRoom(
-            room.players.map((p) => p.authUserId),
-            room.settings.paragraphLines
-          ) ||
-          generateRaceText(
-            room.settings.textMode,
-            room.settings.textLength,
-            room.settings.paragraphLines,
-            room.settings.paragraphDifficulty
+        ? await privateStoryHandlers.getAuthorizedParagraphForRoom(
+            room.players.map((p) => p.authUserId)
           )
-        : generateRaceText(
-            room.settings.textMode,
-            room.settings.textLength,
-            room.settings.paragraphLines,
-            room.settings.paragraphDifficulty
-          );
-    room.text = roomParagraphText;
+        : null;
+    room.text =
+      privateRoomText ||
+      generateRaceText(
+        room.settings.textMode,
+        room.settings.textLength,
+        room.settings.paragraphLines,
+        room.settings.paragraphDifficulty
+      );
     room.wordSequence = generateWordSequence(
       room.settings.wordLength,
       Math.max(300, room.targetWords + 80)

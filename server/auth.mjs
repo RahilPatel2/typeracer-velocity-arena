@@ -253,20 +253,20 @@ export function createRateLimiter({ windowMs = 60_000, max = 20 } = {}) {
 }
 
 export function createAuthHandlers(store) {
-  const { statements } = store;
+  const { repo } = store;
 
-  function resolveAuthenticatedSession(req) {
+  async function resolveAuthenticatedSession(req) {
     const cookies = parseCookies(req.headers.cookie);
     const rawToken = cookies[SESSION_COOKIE_NAME];
     if (!rawToken || rawToken.length < 20) return null;
 
     const sessionId = hashSessionToken(rawToken);
-    const row = statements.findSessionWithUser.get(sessionId);
+    const row = await repo.findSessionWithUser(sessionId);
     if (!row) return null;
 
     const now = Date.now();
     if (row.session_revoked_at !== null || row.session_expires_at <= now || row.account_status !== 'active') {
-      statements.revokeSession.run(now, sessionId);
+      await repo.revokeSession(sessionId, now);
       return null;
     }
 
@@ -274,10 +274,10 @@ export function createAuthHandlers(store) {
     let refreshed = false;
     if (expiresAt - now < SESSION_REFRESH_THRESHOLD_MS) {
       expiresAt = now + SESSION_TTL_MS;
-      statements.refreshSession.run(now, expiresAt, sessionId);
+      await repo.refreshSession(sessionId, now, expiresAt);
       refreshed = true;
     } else {
-      statements.touchSession.run(now, sessionId);
+      await repo.touchSession(sessionId, now);
     }
 
     return {
@@ -291,162 +291,192 @@ export function createAuthHandlers(store) {
     };
   }
 
-  function register(req, res) {
-    const validation = validateRegistrationInput(req.body);
-    if (!validation.valid) {
-      res.status(400).json({
-        error: 'Please correct the highlighted fields.',
-        errors: validation.errors,
-      });
-      return;
-    }
-
-    const { fullName, normalizedName, email, normalizedEmail, phoneE164, countryCode, callingCode } =
-      validation.value;
-
-    const existingEmail = statements.findUserByEmail.get(normalizedEmail);
-    if (existingEmail) {
-      res.status(409).json({
-        error: 'An account with this email address already exists.',
-        errors: { email: 'This email address is already registered.' },
-      });
-      return;
-    }
-
-    const existingPhone = statements.findUserByPhone.get(phoneE164);
-    if (existingPhone) {
-      res.status(409).json({
-        error: 'An account with this mobile number already exists.',
-        errors: { mobileNumber: 'This mobile number is already registered.' },
-      });
-      return;
-    }
-
-    const now = Date.now();
-    const userId = crypto.randomUUID();
-
+  async function register(req, res) {
     try {
-      statements.insertUser.run(
-        userId,
-        fullName,
-        normalizedName,
-        email,
-        normalizedEmail,
-        phoneE164,
-        countryCode,
-        callingCode,
-        0, // honestly unverified until real email OTP provider verifies
-        0, // honestly unverified until real SMS OTP provider verifies
-        'active',
-        now,
-        now,
-        now
-      );
-    } catch (err) {
-      if (String(err?.message || '').includes('UNIQUE')) {
-        res.status(409).json({
-          error: 'An account with this email address or mobile number already exists.',
+      const validation = validateRegistrationInput(req.body);
+      if (!validation.valid) {
+        res.status(400).json({
+          error: 'Please correct the highlighted fields.',
+          errors: validation.errors,
         });
         return;
       }
+
+      const { fullName, normalizedName, email, normalizedEmail, phoneE164, countryCode, callingCode } =
+        validation.value;
+
+      const existingEmail = await repo.findUserByEmail(normalizedEmail);
+      if (existingEmail) {
+        res.status(409).json({
+          error: 'An account with this email address already exists.',
+          errors: { email: 'This email address is already registered.' },
+        });
+        return;
+      }
+
+      const existingPhone = await repo.findUserByPhone(phoneE164);
+      if (existingPhone) {
+        res.status(409).json({
+          error: 'An account with this mobile number already exists.',
+          errors: { mobileNumber: 'This mobile number is already registered.' },
+        });
+        return;
+      }
+
+      const now = Date.now();
+      const userId = crypto.randomUUID();
+
+      try {
+        await repo.insertUser({
+          id: userId,
+          fullName,
+          normalizedName,
+          email,
+          normalizedEmail,
+          phoneE164,
+          countryCode,
+          callingCode,
+          emailVerified: false, // honestly unverified until real email OTP provider verifies
+          phoneVerified: false, // honestly unverified until real SMS OTP provider verifies
+          accountStatus: 'active',
+          privacyConsentAt: now,
+          registeredAt: now,
+          lastLoginAt: now,
+        });
+      } catch (err) {
+        if (err?.code === 11000 || String(err?.message || '').includes('UNIQUE')) {
+          res.status(409).json({
+            error: 'An account with this email address or mobile number already exists.',
+          });
+          return;
+        }
+        throw err;
+      }
+
+      const rawToken = generateSessionToken();
+      const sessionId = hashSessionToken(rawToken);
+      const expiresAt = now + SESSION_TTL_MS;
+      const userAgent = String(req.headers['user-agent'] || '').slice(0, 240);
+
+      await repo.insertSession({
+        id: sessionId,
+        userId,
+        createdAt: now,
+        lastSeenAt: now,
+        expiresAt,
+        userAgent,
+      });
+
+      const secure = shouldUseSecureCookie(req);
+      res.setHeader('Set-Cookie', buildSessionCookie(rawToken, SESSION_TTL_SECONDS, secure));
+
+      const userRow = await repo.findUserById(userId);
+      res.status(201).json({
+        authenticated: true,
+        user: serializePrivateUser(userRow),
+        session: {
+          createdAt: now,
+          expiresAt,
+          ttlDays: 7,
+        },
+      });
+    } catch (err) {
       console.error('[auth:register]', err);
       res.status(500).json({ error: 'Could not complete registration. Please try again.' });
-      return;
     }
-
-    const rawToken = generateSessionToken();
-    const sessionId = hashSessionToken(rawToken);
-    const expiresAt = now + SESSION_TTL_MS;
-    const userAgent = String(req.headers['user-agent'] || '').slice(0, 240);
-
-    statements.insertSession.run(sessionId, userId, now, now, expiresAt, userAgent);
-
-    const secure = shouldUseSecureCookie(req);
-    res.setHeader('Set-Cookie', buildSessionCookie(rawToken, SESSION_TTL_SECONDS, secure));
-
-    const userRow = statements.findUserById.get(userId);
-    res.status(201).json({
-      authenticated: true,
-      user: serializePrivateUser(userRow),
-      session: {
-        createdAt: now,
-        expiresAt,
-        ttlDays: 7,
-      },
-    });
   }
 
-  function getSession(req, res) {
-    const resolved = resolveAuthenticatedSession(req);
-    if (!resolved) {
-      const cookies = parseCookies(req.headers.cookie);
-      if (cookies[SESSION_COOKIE_NAME]) {
-        res.setHeader('Set-Cookie', buildClearSessionCookie(shouldUseSecureCookie(req)));
+  async function getSession(req, res) {
+    try {
+      const resolved = await resolveAuthenticatedSession(req);
+      if (!resolved) {
+        const cookies = parseCookies(req.headers.cookie);
+        if (cookies[SESSION_COOKIE_NAME]) {
+          res.setHeader('Set-Cookie', buildClearSessionCookie(shouldUseSecureCookie(req)));
+        }
+        res.status(401).json({ authenticated: false, error: 'Authentication required.' });
+        return;
       }
-      res.status(401).json({ authenticated: false, error: 'Authentication required.' });
-      return;
-    }
 
-    if (resolved.refreshed) {
-      const remainingSec = Math.max(1, Math.floor((resolved.expiresAt - Date.now()) / 1000));
-      res.setHeader(
-        'Set-Cookie',
-        buildSessionCookie(resolved.rawToken, remainingSec, shouldUseSecureCookie(req))
-      );
-    }
+      if (resolved.refreshed) {
+        const remainingSec = Math.max(1, Math.floor((resolved.expiresAt - Date.now()) / 1000));
+        res.setHeader(
+          'Set-Cookie',
+          buildSessionCookie(resolved.rawToken, remainingSec, shouldUseSecureCookie(req))
+        );
+      }
 
-    res.json({
-      authenticated: true,
-      user: resolved.user,
-      session: {
-        createdAt: resolved.createdAt,
-        lastSeenAt: resolved.lastSeenAt,
-        expiresAt: resolved.expiresAt,
-        ttlDays: 7,
-      },
-    });
+      res.json({
+        authenticated: true,
+        user: resolved.user,
+        session: {
+          createdAt: resolved.createdAt,
+          lastSeenAt: resolved.lastSeenAt,
+          expiresAt: resolved.expiresAt,
+          ttlDays: 7,
+        },
+      });
+    } catch (err) {
+      console.error('[auth:session]', err);
+      res.status(500).json({ error: 'Could not verify session.' });
+    }
   }
 
-  function logout(req, res) {
-    const cookies = parseCookies(req.headers.cookie);
-    const rawToken = cookies[SESSION_COOKIE_NAME];
-    if (rawToken) {
-      statements.revokeSession.run(Date.now(), hashSessionToken(rawToken));
+  async function logout(req, res) {
+    try {
+      const cookies = parseCookies(req.headers.cookie);
+      const rawToken = cookies[SESSION_COOKIE_NAME];
+      if (rawToken) {
+        await repo.revokeSession(hashSessionToken(rawToken), Date.now());
+      }
+      res.setHeader('Set-Cookie', buildClearSessionCookie(shouldUseSecureCookie(req)));
+      res.json({ authenticated: false, message: 'Signed out successfully.' });
+    } catch (err) {
+      console.error('[auth:logout]', err);
+      res.status(500).json({ error: 'Could not sign out.' });
     }
-    res.setHeader('Set-Cookie', buildClearSessionCookie(shouldUseSecureCookie(req)));
-    res.json({ authenticated: false, message: 'Signed out successfully.' });
   }
 
-  function updateProfile(req, res) {
-    const resolved = resolveAuthenticatedSession(req);
-    if (!resolved) {
-      res.status(401).json({ authenticated: false, error: 'Authentication required.' });
-      return;
-    }
+  async function updateProfile(req, res) {
+    try {
+      const resolved = await resolveAuthenticatedSession(req);
+      if (!resolved) {
+        res.status(401).json({ authenticated: false, error: 'Authentication required.' });
+        return;
+      }
 
-    const nameResult = validateFullName(req.body?.fullName);
-    if (!nameResult.valid) {
-      res.status(400).json({ error: nameResult.error, errors: { fullName: nameResult.error } });
-      return;
-    }
+      const nameResult = validateFullName(req.body?.fullName);
+      if (!nameResult.valid) {
+        res.status(400).json({ error: nameResult.error, errors: { fullName: nameResult.error } });
+        return;
+      }
 
-    statements.updateUserName.run(nameResult.fullName, nameResult.normalizedName, resolved.user.id);
-    const updatedRow = statements.findUserById.get(resolved.user.id);
-    res.json({
-      user: serializePrivateUser(updatedRow),
-    });
+      await repo.updateUserName(resolved.user.id, nameResult.fullName, nameResult.normalizedName);
+      const updatedRow = await repo.findUserById(resolved.user.id);
+      res.json({
+        user: serializePrivateUser(updatedRow),
+      });
+    } catch (err) {
+      console.error('[auth:updateProfile]', err);
+      res.status(500).json({ error: 'Could not update profile.' });
+    }
   }
 
-  function deleteAccount(req, res) {
-    const resolved = resolveAuthenticatedSession(req);
-    if (!resolved) {
-      res.status(401).json({ authenticated: false, error: 'Authentication required.' });
-      return;
-    }
+  async function deleteAccount(req, res) {
+    try {
+      const resolved = await resolveAuthenticatedSession(req);
+      if (!resolved) {
+        res.status(401).json({ authenticated: false, error: 'Authentication required.' });
+        return;
+      }
 
-    statements.deleteUserById.run(resolved.user.id);
-    res.setHeader('Set-Cookie', buildClearSessionCookie(shouldUseSecureCookie(req)));
-    res.json({ deleted: true, message: 'Your account and sessions have been permanently deleted.' });
+      await repo.deleteUserById(resolved.user.id);
+      res.setHeader('Set-Cookie', buildClearSessionCookie(shouldUseSecureCookie(req)));
+      res.json({ deleted: true, message: 'Your account and sessions have been permanently deleted.' });
+    } catch (err) {
+      console.error('[auth:deleteAccount]', err);
+      res.status(500).json({ error: 'Could not delete account.' });
+    }
   }
 
   return {
