@@ -22,6 +22,7 @@ import { LiveRankingsPanel } from './LiveRankingsPanel';
 import { ModeTogglePill } from './ModeTogglePill';
 import { useSingleWordEngine } from '../hooks/useSingleWordEngine';
 import { generateParagraphByLines, generateWordSequence, getSingleWordTargetCount } from '../data/texts';
+import { fetchPrivateStoryParagraph } from '../utils/privateStoryClient';
 import type { ContentTypeFilter, ParagraphDifficulty } from '../content/paragraphLibrary';
 import {
   BOT_DIFFICULTIES,
@@ -216,11 +217,13 @@ export const UniversalRacePage: React.FC<UniversalRacePageProps> = ({
     setPhase('setup');
   }, [initialMode]);
 
-  const startRace = useCallback(() => {
-    const pText = generateParagraphByLines(
-      (isCustomMixed ? Math.min(3, paragraphLines) : paragraphLines) as ParagraphLineCount,
-      { difficulty: textDifficulty, contentType }
-    );
+  const startRace = useCallback(async () => {
+    const reqLines = (isCustomMixed ? Math.min(3, paragraphLines) : paragraphLines) as ParagraphLineCount;
+    let pText = generateParagraphByLines(reqLines, { difficulty: textDifficulty, contentType });
+    if (raceMode === 'paragraph') {
+      const privateEntry = await fetchPrivateStoryParagraph(reqLines, 'race');
+      if (privateEntry) pText = privateEntry.text;
+    }
     const wSeq = generateWordSequence(wordLength, Math.max(240, wordGoal + 80));
     const pool = buildActiveAlphabet(letterCaseMode, excludeConfusing, customAlphabet);
     const lSeq = generateLetterSequence(pool, Math.max(450, letterGoal + 160));

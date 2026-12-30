@@ -17,6 +17,7 @@ import { RaceLeaderboard } from './RaceLeaderboard';
 import { LiveRankingsPanel } from './LiveRankingsPanel';
 import { CarSvg } from './CarSvg';
 import { generateRaceText } from '../data/texts';
+import { fetchPrivateStoryParagraph } from '../utils/privateStoryClient';
 import type { ContentTypeFilter, ParagraphDifficulty } from '../content/paragraphLibrary';
 import {
   BOT_DIFFICULTIES,
@@ -166,8 +167,13 @@ export const TypingRacePage: React.FC<TypingRacePageProps> = ({
     [settings, mode, bestRaceWpm]
   );
 
-  const startRace = useCallback(() => {
-    const newText = generateRaceText(textMode, textLength, undefined, textDifficulty, contentType);
+  const startRace = useCallback(async () => {
+    let newText = generateRaceText(textMode, textLength, undefined, textDifficulty, contentType);
+    if (textMode === 'paragraph') {
+      const targetLines = textLength === 'short' ? 3 : textLength === 'long' ? 8 : 5;
+      const privateEntry = await fetchPrivateStoryParagraph(targetLines, 'race');
+      if (privateEntry) newText = privateEntry.text;
+    }
     setText(newText);
     textRef.current = newText;
     setTyped('');

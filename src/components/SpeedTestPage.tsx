@@ -17,6 +17,7 @@ import { TypingArea } from './TypingArea';
 import { WpmChart } from './WpmChart';
 import { ModeTogglePill } from './ModeTogglePill';
 import { generateParagraphEntry, generateTestText } from '../data/texts';
+import { fetchPrivateStoryParagraph } from '../utils/privateStoryClient';
 import { CATEGORY_MAP } from '../content/paragraphCategories';
 import { paragraphHistoryManager } from '../content/paragraphHistoryManager';
 import { getLibrarySummary, type ContentTypeFilter, type ParagraphDifficulty } from '../content/paragraphLibrary';
@@ -85,6 +86,28 @@ export const SpeedTestPage: React.FC<SpeedTestPageProps> = ({
   typedRef.current = typed;
   textRef.current = text;
 
+  // Check once on mount for an authorized personalized paragraph without interrupting typing
+  useEffect(() => {
+    if (textMode !== 'paragraph') return;
+    let cancelled = false;
+    (async () => {
+      const privateEntry = await fetchPrivateStoryParagraph(paragraphLines, 'practice');
+      if (cancelled || !privateEntry || typedRef.current.length > 0) return;
+      setExhaustedMsg(null);
+      setText(privateEntry.text);
+      textRef.current = privateEntry.text;
+      setPassageMeta({
+        category: privateEntry.category,
+        difficulty: privateEntry.difficulty,
+        kind: privateEntry.kind,
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const resetTest = useCallback(
     (
       nextDuration = durationSec,
@@ -107,6 +130,16 @@ export const SpeedTestPage: React.FC<SpeedTestPageProps> = ({
           difficulty: entry.difficulty,
           kind: entry.kind,
           remainingUnusedLines: entry.remainingUnusedLines,
+        });
+        void fetchPrivateStoryParagraph(nextLines, 'practice').then((privateEntry) => {
+          if (!privateEntry || typedRef.current.length > 0) return;
+          setText(privateEntry.text);
+          textRef.current = privateEntry.text;
+          setPassageMeta({
+            category: privateEntry.category,
+            difficulty: privateEntry.difficulty,
+            kind: privateEntry.kind,
+          });
         });
       } else {
         setExhaustedMsg(null);
