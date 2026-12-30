@@ -187,9 +187,10 @@ export const PrivateRoomPage: React.FC<PrivateRoomPageProps> = ({
   swEngineRef.current = swEngine;
 
   const socketUrl = useMemo(() => {
-    const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-    const raw = env?.VITE_SOCKET_URL || env?.VITE_API_URL || '';
-    return raw.trim().length > 0 ? raw.trim().replace(/\/+$/, '') : undefined;
+    const socketEnv = import.meta.env.VITE_SOCKET_URL;
+    const apiEnv = import.meta.env.VITE_API_URL;
+    const raw = socketEnv || apiEnv || '';
+    return String(raw).trim().length > 0 ? String(raw).trim().replace(/\/+$/, '') : undefined;
   }, []);
 
   useEffect(() => {
