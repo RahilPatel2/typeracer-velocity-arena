@@ -122,12 +122,16 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ open, on
 
               <section>
                 <h3 className="font-display text-sm font-semibold text-white">
-                  6. Data Deletion &amp; Control
+                  6. Data Retention, Protection &amp; Deletion
                 </h3>
                 <p className="mt-1 text-zinc-400">
-                  You can update your display name, sign out, or permanently delete your account and
-                  all associated server sessions at any time from the profile menu in the top-right
-                  corner.
+                  Your account details remain stored until you delete your account. Server sessions
+                  expire automatically after seven days of inactivity or immediately upon logout.
+                  Session tokens are hashed with SHA-256, database queries use parameterized SQLite
+                  statements, and state-changing API endpoints enforce rate limits, security
+                  headers, and same-origin CSRF checks. You can update your display name, sign out,
+                  or permanently delete your account and all associated sessions at any time from
+                  the profile menu in the top-right corner.
                 </p>
               </section>
             </div>
